@@ -10,7 +10,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command:
-      "VITE_GATEWAY_BASE_URL=http://127.0.0.1:8080 npm run dev -- --host 127.0.0.1 --port 5173",
+      "VITE_GATEWAY_BASE_URL=http://127.0.0.1:8081 npm run dev -- --host 127.0.0.1 --port 5173",
     url: "http://127.0.0.1:5173",
     reuseExistingServer: true,
   },
