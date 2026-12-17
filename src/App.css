@@ -8,7 +8,11 @@
   place-items: center;
   padding: 24px;
   background:
-    radial-gradient(circle at 15% 15%, rgba(39, 174, 96, 0.14), transparent 30%),
+    radial-gradient(
+      circle at 15% 15%,
+      rgba(39, 174, 96, 0.14),
+      transparent 30%
+    ),
     linear-gradient(135deg, #f7faf8 0%, #edf5f1 100%);
 }
 
@@ -94,8 +98,15 @@
 }
 
 @keyframes pulse {
-  0%, 100% { transform: scale(0.75); opacity: 0.45; }
-  50% { transform: scale(1); opacity: 1; }
+  0%,
+  100% {
+    transform: scale(0.75);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @media (max-width: 560px) {
