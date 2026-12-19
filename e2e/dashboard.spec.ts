@@ -3,8 +3,9 @@ import { test, expect } from "@playwright/test";
 const gatewayUrl = "http://127.0.0.1:8081";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+  "Access-Control-Allow-Origin": "http://localhost:5173",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
+  "Access-Control-Allow-Headers": "X-Request-ID,Content-Type",
   "Access-Control-Expose-Headers": "X-Request-ID",
 };
 
@@ -14,6 +15,10 @@ test("anonymous public dashboard loads exact message through Gateway", async ({
   await page.route(
     `${gatewayUrl}/api/public/dashboard-message`,
     async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders, body: "" });
+        return;
+      }
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -47,6 +52,10 @@ test("unavailable upstream state is explicit", async ({ page }) => {
   await page.route(
     `${gatewayUrl}/api/public/dashboard-message`,
     async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders, body: "" });
+        return;
+      }
       await route.fulfill({
         status: 503,
         contentType: "application/json",
