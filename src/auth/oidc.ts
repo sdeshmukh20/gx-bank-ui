@@ -87,6 +87,8 @@ export async function startRegistration(issuer = getOidcConfig().issuer): Promis
   window.location.assign(url.toString());
 }
 
+let callbackPromise: Promise<StoredToken | null> | null = null;
+
 export async function handleOidcCallback(): Promise<StoredToken | null> {
   const params = new URL(window.location.href).searchParams;
   const code = params.get("code");
@@ -110,29 +112,35 @@ export async function handleOidcCallback(): Promise<StoredToken | null> {
     code_verifier: pkce.verifier,
   });
 
-  const response = await fetch(`${config.issuer}/protocol/openid-connect/token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
-  if (!response.ok) throw new Error("Identity sign-in could not be completed.");
+  if (callbackPromise) return callbackPromise;
 
-  const payload = await response.json() as {
-    access_token?: string;
-    id_token?: string;
-    expires_in?: number;
-  };
-  if (!payload.access_token) throw new Error("Identity sign-in did not return a valid session.");
+  callbackPromise = (async () => {
+    const response = await fetch(`${config.issuer}/protocol/openid-connect/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    if (!response.ok) throw new Error("Identity sign-in could not be completed.");
 
-  const token: StoredToken = {
-    accessToken: payload.access_token,
-    idToken: payload.id_token ?? null,
-    expiresAt: Date.now() + (payload.expires_in ?? 300) * 1000,
-  };
-  sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
-  sessionStorage.removeItem(PKCE_KEY);
-  window.history.replaceState({}, document.title, config.postLoginRedirectUri);
-  return token;
+    const payload = await response.json() as {
+      access_token?: string;
+      id_token?: string;
+      expires_in?: number;
+    };
+    if (!payload.access_token) throw new Error("Identity sign-in did not return a valid session.");
+
+    const token: StoredToken = {
+      accessToken: payload.access_token,
+      idToken: payload.id_token ?? null,
+      expiresAt: Date.now() + (payload.expires_in ?? 300) * 1000,
+    };
+    sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
+    sessionStorage.removeItem(PKCE_KEY);
+    window.history.replaceState({}, document.title, config.postLoginRedirectUri);
+    return token;
+  })();
+
+  return callbackPromise;
 }
 
 export function getStoredToken(): StoredToken | null {

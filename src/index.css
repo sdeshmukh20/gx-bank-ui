@@ -8,7 +8,7 @@
     "Segoe UI",
     sans-serif;
   color: #173629;
-  background: #edf5f1;
+  background: #f3f7f5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -65,6 +65,11 @@ button:hover {
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 3px solid rgba(39, 174, 96, 0.35);
+  outline-offset: 2px;
 }
 
 @media (prefers-color-scheme: light) {
