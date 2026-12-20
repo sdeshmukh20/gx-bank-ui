@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAuthorizedHeaders, getOidcConfig } from "./oidc";
+import { createAuthorizedHeaders, getOidcConfig, handleOidcCallback } from "./oidc";
 
 describe("OIDC browser configuration", () => {
   it("uses the approved gxbank realm and gxweb public client defaults", () => {
@@ -14,5 +14,13 @@ describe("OIDC browser configuration", () => {
     const headers = createAuthorizedHeaders("test-token") as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer test-token");
     expect(headers["X-Request-ID"]).toBeTruthy();
+  });
+
+  it("clears stale callback parameters without reporting an expired session", async () => {
+    window.history.replaceState({}, "", "/?code=old-code&state=old-state");
+    sessionStorage.clear();
+
+    await expect(handleOidcCallback()).resolves.toBeNull();
+    expect(window.location.search).toBe("");
   });
 });

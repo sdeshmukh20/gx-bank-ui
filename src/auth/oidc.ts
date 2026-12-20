@@ -96,12 +96,15 @@ export async function handleOidcCallback(): Promise<StoredToken | null> {
   if (!code && !oidcError) return getStoredToken();
   if (oidcError) throw new Error("Identity sign-in could not be completed.");
 
+  const config = getOidcConfig();
   const rawSession = sessionStorage.getItem(PKCE_KEY);
-  if (!rawSession) throw new Error("Identity sign-in session expired. Please sign in again.");
+  if (!rawSession) {
+    window.history.replaceState({}, document.title, "/");
+    return getStoredToken();
+  }
   const pkce = JSON.parse(rawSession) as PkceSession;
   if (!returnedState || returnedState !== pkce.state) throw new Error("Identity sign-in could not be verified.");
 
-  const config = getOidcConfig();
   const body = new URLSearchParams({
     grant_type: "authorization_code",
     client_id: config.clientId,
