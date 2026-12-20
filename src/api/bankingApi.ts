@@ -2,12 +2,18 @@ import type { AxiosError } from "axios";
 import { Configuration } from "./generated/configuration";
 import { AccountsApi } from "./generated/api/accounts-api";
 import { BeneficiariesApi } from "./generated/api/beneficiaries-api";
+import { AdminProfilesApi } from "./generated/api/admin-profiles-api";
+import { UserProfilesApi } from "./generated/api/user-profiles-api";
 import type {
   Account,
   Beneficiary,
   CreateAccountRequest,
   CreateBeneficiaryRequest,
   ErrorResponse,
+  PendingUser,
+  AssignRoleRequest,
+  UserRoleAssignment,
+  MyProfile,
 } from "./generated/models";
 
 export type BankingErrorStatus =
@@ -164,6 +170,38 @@ export function addBeneficiary(
     const response = await new BeneficiariesApi(configuration).addBeneficiary(
       payload,
     );
+    return response.data;
+  });
+}
+
+export function getPendingUsers(accessToken: string): Promise<PendingUser[]> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminProfilesApi(configuration).getPendingUsers();
+    return response.data;
+  });
+}
+
+export function getPendingUser(accessToken: string, subjectId: string): Promise<PendingUser> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminProfilesApi(configuration).getPendingUser(subjectId);
+    return response.data;
+  });
+}
+
+export function assignUserRole(
+  accessToken: string,
+  subjectId: string,
+  role: AssignRoleRequest["role"],
+): Promise<UserRoleAssignment> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminProfilesApi(configuration).assignUserRole(subjectId, { role });
+    return response.data;
+  });
+}
+
+export function getMyProfile(accessToken: string): Promise<MyProfile> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new UserProfilesApi(configuration).getMyProfile();
     return response.data;
   });
 }

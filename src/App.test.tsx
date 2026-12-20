@@ -46,16 +46,29 @@ vi.mock("./api/bankingApi", () => {
     getCustomerBeneficiaries: vi.fn().mockResolvedValue([]),
     createAccount: vi.fn(),
     addBeneficiary: vi.fn(),
+    getPendingUsers: vi.fn().mockResolvedValue([]),
+    getPendingUser: vi.fn().mockResolvedValue({ subjectId: "vidhan-1", username: "vidhan", firstName: "Vidhan", lastName: "User", email: "vidhan@example.com", status: "PENDING" }),
+    assignUserRole: vi.fn().mockResolvedValue({ subjectId: "vidhan-1", role: "CUSTOMER", status: "ASSIGNED" }),
+    getMyProfile: vi.fn().mockResolvedValue({
+      subjectId: "profile-1",
+      username: "vidhan",
+      firstName: "Vidhan",
+      lastName: "User",
+      email: "vidhan@example.com",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+    }),
   };
 });
 
 import { useDashboardMessage } from "./hooks/useDashboardMessage";
 import { useOidcAuth } from "./hooks/useOidcAuth";
-import { BankingApiError, getCustomerAccounts } from "./api/bankingApi";
+import { BankingApiError, getCustomerAccounts, getPendingUsers } from "./api/bankingApi";
 
 const mockedHook = vi.mocked(useDashboardMessage);
 const mockedAuth = vi.mocked(useOidcAuth);
 const mockedAccounts = vi.mocked(getCustomerAccounts);
+const mockedPendingUsers = vi.mocked(getPendingUsers);
 
 describe("GX public dashboard", () => {
   it("shows a loading state while pending", () => {
@@ -271,5 +284,21 @@ describe("role-aware banking navigation", () => {
     expect(
       screen.getByRole("heading", { name: "Your accounts" }),
     ).toBeVisible();
+  });
+
+  it("shows pending registered users and role assignment controls for ADMIN", async () => {
+    authenticatedRole("ADMIN");
+    window.history.pushState({}, "", "/pending-users");
+    mockedPendingUsers.mockResolvedValue([
+      { subjectId: "vidhan-1", username: "vidhan", firstName: "Vidhan", lastName: "User", email: "vidhan@example.com", status: "PENDING" },
+    ]);
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Pending requests" })).toBeVisible();
+    expect(await screen.findByText("vidhan")).toBeVisible();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("button", { name: "Assign Customer" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Assign Admin" })).toBeVisible();
   });
 });
