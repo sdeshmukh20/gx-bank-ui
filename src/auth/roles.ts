@@ -36,3 +36,12 @@ export function getBankingRole(accessToken: string): BankingRole {
   if (hasCustomer && !hasAdmin) return "CUSTOMER";
   return null;
 }
+
+export function getBankingUsername(accessToken: string): string {
+  const payload = decodePayload(accessToken);
+  if (!payload) return "GX user";
+  const preferred = payload.preferred_username;
+  return typeof preferred === "string" && preferred.trim()
+    ? preferred
+    : "GX user";
+}
