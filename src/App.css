@@ -175,7 +175,7 @@ button {
 .bank-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 20fr 60fr 20fr;
   background: var(--canvas);
 }
 .sidebar {
@@ -273,10 +273,14 @@ button {
 
 .bank-content {
   min-width: 0;
+  width: 100%;
+  max-width: 1120px;
+  justify-self: center;
   padding: 36px 44px 56px;
 }
 .page {
-  max-width: 1120px;
+  width: 100%;
+  max-width: none;
 }
 .page-heading {
   display: flex;
@@ -489,6 +493,12 @@ td strong {
   color: #496558;
 }
 
+@media (max-width: 1280px) {
+  .bank-shell {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
   .bank-shell {
     grid-template-columns: 1fr;
@@ -589,4 +599,14 @@ td strong {
   .role-actions {
     flex-direction: column;
   }
+}
+
+.panel,
+.bank-form,
+.table-wrap,
+.detail-grid,
+.profile-panel,
+.role-panel {
+  width: 100%;
+  max-width: none;
 }
