@@ -6,14 +6,25 @@
   --green: #176b44;
   --green-dark: #103e2b;
   --ink: #173629;
-  --muted: #66766f;
+  --muted: #66776f;
   --line: #dfe7e2;
   --surface: #ffffff;
   --canvas: #f3f7f5;
 }
 
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   display: block;
+  width: 100vw;
+  margin: 0;
   background: var(--canvas);
 }
 button {
@@ -21,6 +32,7 @@ button {
 }
 
 #root {
+  width: 100vw;
   min-height: 100vh;
 }
 
@@ -173,6 +185,8 @@ button {
 }
 
 .bank-shell {
+  width: 100vw;
+  max-width: none;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 20fr 60fr 20fr;
@@ -272,11 +286,23 @@ button {
 }
 
 .bank-content {
+  grid-column: 2;
   min-width: 0;
   width: 100%;
-  max-width: 1120px;
-  justify-self: center;
+  max-width: none;
+  justify-self: stretch;
   padding: 36px 44px 56px;
+}
+.bank-content > .page {
+  width: 100%;
+  min-width: 0;
+}
+.page-heading,
+.page > .panel,
+.page > .state-card,
+.page > .metric-grid,
+.page > .account-grid {
+  width: 100%;
 }
 .page {
   width: 100%;
@@ -376,7 +402,8 @@ button {
 }
 
 .account-create-panel {
-  max-width: 720px;
+  width: 100%;
+  max-width: none;
 }
 .account-card {
   padding: 22px;
@@ -495,7 +522,9 @@ td strong {
 
 @media (max-width: 1280px) {
   .bank-shell {
-    grid-template-columns: 248px minmax(0, 1fr);
+    width: 100%;
+    max-width: none;
+    grid-template-columns: 248px calc(100% - 248px);
   }
 }
 
@@ -567,6 +596,7 @@ td strong {
     color: var(--green);
   }
   .bank-content {
+    grid-column: 1;
     padding: 24px 16px 40px;
   }
   .metric-grid,
