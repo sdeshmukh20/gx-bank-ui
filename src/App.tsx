@@ -1076,13 +1076,20 @@ function MyProfilePage({ accessToken }: { accessToken: string }) {
               {`${profile.firstName || ""} ${profile.lastName || ""}`.trim() ||
                 profile.username}
             </h2>
-            <p>{profile.email || "—"}</p>
-            <span className="status-pill">{profile.role}</span>
+            <p>{profile.username}</p>
           </div>
           <dl className="profile-fields">
             <div>
               <dt>Username</dt>
               <dd>{profile.username}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{profile.email || "—"}</dd>
+            </div>
+            <div>
+              <dt>Role</dt>
+              <dd>{profile.role}</dd>
             </div>
             <div>
               <dt>Subject ID</dt>
