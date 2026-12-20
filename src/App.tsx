@@ -2,7 +2,11 @@ import "./App.css";
 import { FormEvent, useEffect, useState } from "react";
 import { useDashboardMessage } from "./hooks/useDashboardMessage";
 import { useOidcAuth } from "./hooks/useOidcAuth";
-import { getBankingRole, type BankingRole } from "./auth/roles";
+import {
+  getBankingRole,
+  getBankingUsername,
+  type BankingRole,
+} from "./auth/roles";
 import {
   addBeneficiary,
   BankingApiError,
@@ -14,7 +18,12 @@ import {
   assignUserRole,
   getMyProfile,
 } from "./api/bankingApi";
-import type { Account, Beneficiary, PendingUser, MyProfile } from "./api/generated/models";
+import type {
+  Account,
+  Beneficiary,
+  PendingUser,
+  MyProfile,
+} from "./api/generated/models";
 
 function ApiErrorBanner({ error }: { error: BankingApiError | null }) {
   if (!error) return null;
@@ -96,6 +105,11 @@ function App() {
           route={route}
           accessToken={accessToken!}
           navigate={navigate}
+          logout={auth.logout}
+        />
+      ) : auth.status === "authenticated" && accessToken ? (
+        <PendingApproval
+          username={getBankingUsername(accessToken)}
           logout={auth.logout}
         />
       ) : (
@@ -271,9 +285,7 @@ function BankingApp({
         {route === "/pending-users" && role === "ADMIN" && (
           <PendingUsers accessToken={accessToken} />
         )}
-        {route === "/profile" && (
-          <MyProfilePage accessToken={accessToken} />
-        )}
+        {route === "/profile" && <MyProfilePage accessToken={accessToken} />}
       </section>
     </>
   );
@@ -848,20 +860,30 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
     try {
       setUsers(await getPendingUsers(accessToken));
     } catch (caught) {
-      setError(caught instanceof BankingApiError ? caught : new BankingApiError("unavailable", 0, null, null, null));
+      setError(
+        caught instanceof BankingApiError
+          ? caught
+          : new BankingApiError("unavailable", 0, null, null, null),
+      );
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { void load(); }, [accessToken]);
+  useEffect(() => {
+    void load();
+  }, [accessToken]);
 
   async function openUser(subjectId: string) {
     setError(null);
     try {
       setSelected(await getPendingUser(accessToken, subjectId));
     } catch (caught) {
-      setError(caught instanceof BankingApiError ? caught : new BankingApiError("unavailable", 0, null, null, null));
+      setError(
+        caught instanceof BankingApiError
+          ? caught
+          : new BankingApiError("unavailable", 0, null, null, null),
+      );
     }
   }
 
@@ -876,7 +898,11 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
       setSelected(null);
       await load();
     } catch (caught) {
-      setError(caught instanceof BankingApiError ? caught : new BankingApiError("unavailable", 0, null, null, null));
+      setError(
+        caught instanceof BankingApiError
+          ? caught
+          : new BankingApiError("unavailable", 0, null, null, null),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -885,44 +911,111 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
   return (
     <div className="page">
       <div className="page-heading">
-        <div><p className="eyebrow">Administration</p><h1>Pending requests</h1></div>
+        <div>
+          <p className="eyebrow">Administration</p>
+          <h1>Pending requests</h1>
+        </div>
       </div>
       <ApiErrorBanner error={error} />
-      {success && <p className="success-message" role="status">{success}</p>}
+      {success && (
+        <p className="success-message" role="status">
+          {success}
+        </p>
+      )}
       {loading ? (
-        <div className="state-card" role="status"><span className="spinner" />Loading pending users…</div>
+        <div className="state-card" role="status">
+          <span className="spinner" />
+          Loading pending users…
+        </div>
       ) : users.length === 0 ? (
-        <div className="state-card"><h2>No pending requests</h2><p>All registered users have an assigned GX Bank role.</p></div>
+        <div className="state-card">
+          <h2>No pending requests</h2>
+          <p>All registered users have an assigned GX Bank role.</p>
+        </div>
       ) : (
         <section className="panel">
-          <div className="panel-heading"><h2>Registered users awaiting approval</h2><span>{users.length} pending</span></div>
+          <div className="panel-heading">
+            <h2>Registered users awaiting approval</h2>
+            <span>{users.length} pending</span>
+          </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Username</th><th>First name</th><th>Last name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead>
-              <tbody>{users.map((user) => (
-                <tr key={user.subjectId}>
-                  <td><strong>{user.username}</strong></td>
-                  <td>{user.firstName || "—"}</td>
-                  <td>{user.lastName || "—"}</td>
-                  <td>{user.email || "—"}</td>
-                  <td><span className="status-pill pending">PENDING</span></td>
-                  <td><button type="button" className="table-link" onClick={() => void openUser(user.subjectId)}>Review</button></td>
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>First name</th>
+                  <th>Last name</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
-              ))}</tbody>
+              </thead>
+              <tbody>
+                {users.map((user) => (
+                  <tr key={user.subjectId}>
+                    <td>
+                      <strong>{user.username}</strong>
+                    </td>
+                    <td>{user.firstName || "—"}</td>
+                    <td>{user.lastName || "—"}</td>
+                    <td>{user.email || "—"}</td>
+                    <td>
+                      <span className="status-pill pending">PENDING</span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="table-link"
+                        onClick={() => void openUser(user.subjectId)}
+                      >
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           </div>
         </section>
       )}
       {selected && (
         <section className="panel role-panel">
-          <div className="panel-heading"><h2>Assign role</h2><span>{selected.username}</span></div>
+          <div className="panel-heading">
+            <h2>Assign role</h2>
+            <span>{selected.username}</span>
+          </div>
           <div className="detail-grid">
-            <article className="balance-card"><p>Username</p><h2>{selected.username}</h2><span>{selected.subjectId}</span></article>
-            <article className="balance-card"><p>Name</p><h2>{`${selected.firstName || ""} ${selected.lastName || ""}`.trim() || "—"}</h2><span>{selected.email || "—"}</span></article>
+            <article className="balance-card">
+              <p>Username</p>
+              <h2>{selected.username}</h2>
+              <span>{selected.subjectId}</span>
+            </article>
+            <article className="balance-card">
+              <p>Name</p>
+              <h2>
+                {`${selected.firstName || ""} ${selected.lastName || ""}`.trim() ||
+                  "—"}
+              </h2>
+              <span>{selected.email || "—"}</span>
+            </article>
           </div>
           <div className="role-actions">
-            <button type="button" className="primary-button" disabled={submitting} onClick={() => void chooseRole("CUSTOMER")}>Assign Customer</button>
-            <button type="button" className="secondary-button" disabled={submitting} onClick={() => void chooseRole("ADMIN")}>Assign Admin</button>
+            <button
+              type="button"
+              className="primary-button"
+              disabled={submitting}
+              onClick={() => void chooseRole("CUSTOMER")}
+            >
+              Assign Customer
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={submitting}
+              onClick={() => void chooseRole("ADMIN")}
+            >
+              Assign Admin
+            </button>
           </div>
         </section>
       )}
@@ -938,35 +1031,103 @@ function MyProfilePage({ accessToken }: { accessToken: string }) {
   useEffect(() => {
     let active = true;
     getMyProfile(accessToken)
-      .then((value) => { if (active) setProfile(value); })
-      .catch((caught) => { if (active) setError(caught instanceof BankingApiError ? caught : new BankingApiError("unavailable", 0, null, null, null)); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .then((value) => {
+        if (active) setProfile(value);
+      })
+      .catch((caught) => {
+        if (active)
+          setError(
+            caught instanceof BankingApiError
+              ? caught
+              : new BankingApiError("unavailable", 0, null, null, null),
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [accessToken]);
 
   return (
     <div className="page">
-      <div className="page-heading"><div><p className="eyebrow">Account</p><h1>My profile</h1></div></div>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Account</p>
+          <h1>My profile</h1>
+        </div>
+      </div>
       <ApiErrorBanner error={error} />
       {loading ? (
-        <div className="state-card" role="status"><span className="spinner" />Loading profile…</div>
+        <div className="state-card" role="status">
+          <span className="spinner" />
+          Loading profile…
+        </div>
       ) : profile ? (
         <section className="panel profile-panel">
-          <div className="profile-avatar">{(profile.firstName || profile.username || "G").slice(0, 1).toUpperCase()}</div>
+          <div className="profile-avatar">
+            {(profile.firstName || profile.username || "G")
+              .slice(0, 1)
+              .toUpperCase()}
+          </div>
           <div className="profile-details">
-            <h2>{`${profile.firstName || ""} ${profile.lastName || ""}`.trim() || profile.username}</h2>
+            <h2>
+              {`${profile.firstName || ""} ${profile.lastName || ""}`.trim() ||
+                profile.username}
+            </h2>
             <p>{profile.email || "—"}</p>
             <span className="status-pill">{profile.role}</span>
           </div>
           <dl className="profile-fields">
-            <div><dt>Username</dt><dd>{profile.username}</dd></div>
-            <div><dt>Subject ID</dt><dd>{profile.subjectId}</dd></div>
-            <div><dt>First name</dt><dd>{profile.firstName || "—"}</dd></div>
-            <div><dt>Last name</dt><dd>{profile.lastName || "—"}</dd></div>
+            <div>
+              <dt>Username</dt>
+              <dd>{profile.username}</dd>
+            </div>
+            <div>
+              <dt>Subject ID</dt>
+              <dd>{profile.subjectId}</dd>
+            </div>
+            <div>
+              <dt>First name</dt>
+              <dd>{profile.firstName || "—"}</dd>
+            </div>
+            <div>
+              <dt>Last name</dt>
+              <dd>{profile.lastName || "—"}</dd>
+            </div>
           </dl>
         </section>
       ) : null}
     </div>
+  );
+}
+
+function PendingApproval({
+  username,
+  logout,
+}: {
+  username: string;
+  logout: () => void;
+}) {
+  return (
+    <section className="dashboard-card pending-card" aria-live="polite">
+      <div className="brand-mark">GX</div>
+      <div className="dashboard-content">
+        <p className="eyebrow">Registration received</p>
+        <h1>Your Bank role request is pending</h1>
+        <p>
+          Hello {username}. Your registration is complete. A GX Bank
+          administrator will review your request and assign either the Customer
+          or Admin role.
+        </p>
+        <div className="auth-panel">
+          <button type="button" className="auth-secondary" onClick={logout}>
+            Sign out
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 

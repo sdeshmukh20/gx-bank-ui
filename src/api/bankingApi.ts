@@ -176,14 +176,21 @@ export function addBeneficiary(
 
 export function getPendingUsers(accessToken: string): Promise<PendingUser[]> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminProfilesApi(configuration).getPendingUsers();
+    const response = await new AdminProfilesApi(
+      configuration,
+    ).getPendingUsers();
     return response.data;
   });
 }
 
-export function getPendingUser(accessToken: string, subjectId: string): Promise<PendingUser> {
+export function getPendingUser(
+  accessToken: string,
+  subjectId: string,
+): Promise<PendingUser> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminProfilesApi(configuration).getPendingUser(subjectId);
+    const response = await new AdminProfilesApi(configuration).getPendingUser(
+      subjectId,
+    );
     return response.data;
   });
 }
@@ -194,7 +201,10 @@ export function assignUserRole(
   role: AssignRoleRequest["role"],
 ): Promise<UserRoleAssignment> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminProfilesApi(configuration).assignUserRole(subjectId, { role });
+    const response = await new AdminProfilesApi(configuration).assignUserRole(
+      subjectId,
+      { role },
+    );
     return response.data;
   });
 }

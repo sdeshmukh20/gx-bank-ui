@@ -576,4 +576,17 @@ td strong {
     min-width: 680px;
   }
 }
-@media(max-width:640px){ .profile-panel { grid-template-columns:1fr; } .profile-avatar { margin:auto; } .profile-fields { grid-template-columns:1fr; } .role-actions { flex-direction:column; } }
+@media (max-width: 640px) {
+  .profile-panel {
+    grid-template-columns: 1fr;
+  }
+  .profile-avatar {
+    margin: auto;
+  }
+  .profile-fields {
+    grid-template-columns: 1fr;
+  }
+  .role-actions {
+    flex-direction: column;
+  }
+}

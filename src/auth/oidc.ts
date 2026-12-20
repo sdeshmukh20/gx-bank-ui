@@ -81,6 +81,8 @@ export async function startLogin(
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
+    prompt: "login",
+    max_age: "0",
   }).toString();
   window.location.assign(url.toString());
 }
@@ -107,6 +109,8 @@ export async function startRegistration(
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
+    prompt: "login",
+    max_age: "0",
   }).toString();
   window.location.assign(url.toString());
 }

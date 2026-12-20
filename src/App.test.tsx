@@ -47,8 +47,19 @@ vi.mock("./api/bankingApi", () => {
     createAccount: vi.fn(),
     addBeneficiary: vi.fn(),
     getPendingUsers: vi.fn().mockResolvedValue([]),
-    getPendingUser: vi.fn().mockResolvedValue({ subjectId: "vidhan-1", username: "vidhan", firstName: "Vidhan", lastName: "User", email: "vidhan@example.com", status: "PENDING" }),
-    assignUserRole: vi.fn().mockResolvedValue({ subjectId: "vidhan-1", role: "CUSTOMER", status: "ASSIGNED" }),
+    getPendingUser: vi.fn().mockResolvedValue({
+      subjectId: "vidhan-1",
+      username: "vidhan",
+      firstName: "Vidhan",
+      lastName: "User",
+      email: "vidhan@example.com",
+      status: "PENDING",
+    }),
+    assignUserRole: vi.fn().mockResolvedValue({
+      subjectId: "vidhan-1",
+      role: "CUSTOMER",
+      status: "ASSIGNED",
+    }),
     getMyProfile: vi.fn().mockResolvedValue({
       subjectId: "profile-1",
       username: "vidhan",
@@ -63,7 +74,11 @@ vi.mock("./api/bankingApi", () => {
 
 import { useDashboardMessage } from "./hooks/useDashboardMessage";
 import { useOidcAuth } from "./hooks/useOidcAuth";
-import { BankingApiError, getCustomerAccounts, getPendingUsers } from "./api/bankingApi";
+import {
+  BankingApiError,
+  getCustomerAccounts,
+  getPendingUsers,
+} from "./api/bankingApi";
 
 const mockedHook = vi.mocked(useDashboardMessage);
 const mockedAuth = vi.mocked(useOidcAuth);
@@ -290,15 +305,66 @@ describe("role-aware banking navigation", () => {
     authenticatedRole("ADMIN");
     window.history.pushState({}, "", "/pending-users");
     mockedPendingUsers.mockResolvedValue([
-      { subjectId: "vidhan-1", username: "vidhan", firstName: "Vidhan", lastName: "User", email: "vidhan@example.com", status: "PENDING" },
+      {
+        subjectId: "vidhan-1",
+        username: "vidhan",
+        firstName: "Vidhan",
+        lastName: "User",
+        email: "vidhan@example.com",
+        status: "PENDING",
+      },
     ]);
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Pending requests" })).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: "Pending requests" }),
+    ).toBeVisible();
     expect(await screen.findByText("vidhan")).toBeVisible();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Review" }));
-    expect(await screen.findByRole("button", { name: "Assign Customer" })).toBeVisible();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Review" }));
+    expect(
+      await screen.findByRole("button", { name: "Assign Customer" }),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Assign Admin" })).toBeVisible();
   });
+
+  it("shows role approval pending instead of public dashboard for unassigned users", () => {
+    window.history.pushState({}, "", "/");
+    authenticatedPendingUser("vidhan");
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Your Bank role request is pending",
+      }),
+    ).toBeVisible();
+    expect(screen.getByText(/vidhan/i)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
+  });
 });
+
+function authenticatedPendingUser(username = "vidhan") {
+  const payload = btoa(
+    JSON.stringify({
+      preferred_username: username,
+      realm_access: { roles: ["default-roles-gxbank"] },
+    }),
+  )
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+  mockedAuth.mockReturnValue({
+    status: "authenticated",
+    token: {
+      accessToken: `header.${payload}.signature`,
+      idToken: null,
+      expiresAt: Date.now() + 60_000,
+    },
+    error: null,
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+  } as ReturnType<typeof useOidcAuth>);
+}
