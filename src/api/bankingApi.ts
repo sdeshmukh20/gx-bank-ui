@@ -26,6 +26,7 @@ export class BankingApiError extends Error {
     public readonly code: string | null,
     public readonly field: string | null,
     public readonly requestId: string | null,
+    public readonly reason: string | null = null,
   ) {
     super(code ?? "banking-request-failed");
   }
@@ -70,6 +71,7 @@ function toBankingError(
     body?.requestId ?? responseRequestId ?? fallbackRequestId;
   const code = body?.code ?? null;
   const field = body?.field ?? null;
+  const reason = body?.message ?? null;
 
   const status: BankingErrorStatus =
     httpStatus === 401
@@ -101,7 +103,14 @@ function toBankingError(
     }),
   );
 
-  return new BankingApiError(status, httpStatus, code, field, stableRequestId);
+  return new BankingApiError(
+    status,
+    httpStatus,
+    code,
+    field,
+    stableRequestId,
+    reason,
+  );
 }
 
 async function execute<T>(

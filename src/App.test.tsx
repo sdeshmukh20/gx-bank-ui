@@ -23,12 +23,22 @@ vi.mock("./hooks/useOidcAuth", () => ({
 vi.mock("./api/bankingApi", () => {
   class BankingApiError extends Error {
     constructor(
-      public readonly status: "unauthenticated" | "forbidden" | "missing" | "conflict" | "validation" | "server" | "unavailable",
+      public readonly status:
+        | "unauthenticated"
+        | "forbidden"
+        | "missing"
+        | "conflict"
+        | "validation"
+        | "server"
+        | "unavailable",
       public readonly httpStatus: number,
       public readonly code: string | null,
       public readonly field: string | null,
       public readonly requestId: string | null,
-    ) { super(code ?? "banking-request-failed"); }
+      public readonly reason: string | null = null,
+    ) {
+      super(code ?? "banking-request-failed");
+    }
   }
   return {
     BankingApiError,
@@ -49,26 +59,48 @@ const mockedAccounts = vi.mocked(getCustomerAccounts);
 
 describe("GX public dashboard", () => {
   it("shows a loading state while pending", () => {
-    mockedHook.mockReturnValue({ status: "loading", message: null, requestId: null });
+    mockedHook.mockReturnValue({
+      status: "loading",
+      message: null,
+      requestId: null,
+    });
     render(<App />);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading dashboard message…");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading dashboard message…",
+    );
   });
 
   it("renders the exact dashboard message", () => {
-    mockedHook.mockReturnValue({ status: "success", message: "Hello, this is GX Bank", requestId: "req-123" });
+    mockedHook.mockReturnValue({
+      status: "success",
+      message: "Hello, this is GX Bank",
+      requestId: "req-123",
+    });
     render(<App />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello, this is GX Bank");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Hello, this is GX Bank",
+    );
   });
 
   it("shows unavailable state and preserves the support request ID", () => {
-    mockedHook.mockReturnValue({ status: "unavailable", message: null, requestId: "req-503" });
+    mockedHook.mockReturnValue({
+      status: "unavailable",
+      message: null,
+      requestId: "req-503",
+    });
     render(<App />);
-    expect(screen.getByRole("alert")).toHaveTextContent("GX Bank service unavailable");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "GX Bank service unavailable",
+    );
     expect(screen.getByText("Support request ID: req-503")).toBeInTheDocument();
   });
 
   it("shows anonymous sign-in and registration controls", () => {
-    mockedHook.mockReturnValue({ status: "success", message: "Hello, this is GX Bank", requestId: null });
+    mockedHook.mockReturnValue({
+      status: "success",
+      message: "Hello, this is GX Bank",
+      requestId: null,
+    });
     render(<App />);
     expect(screen.getByRole("button", { name: "Sign in" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Register" })).toBeVisible();
@@ -86,7 +118,11 @@ function roleToken(role: "ADMIN" | "CUSTOMER") {
 function authenticatedRole(role: "ADMIN" | "CUSTOMER") {
   mockedAuth.mockReturnValue({
     status: "authenticated",
-    token: { accessToken: roleToken(role), idToken: null, expiresAt: Date.now() + 60_000 },
+    token: {
+      accessToken: roleToken(role),
+      idToken: null,
+      expiresAt: Date.now() + 60_000,
+    },
     error: null,
     login: vi.fn(),
     register: vi.fn(),
@@ -99,15 +135,29 @@ describe("role-aware banking navigation", () => {
     authenticatedRole("ADMIN");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Account administration" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Add Beneficiary" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "View Beneficiaries" })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Account administration" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Add Beneficiary" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "View Beneficiaries" }),
+    ).not.toBeInTheDocument();
 
     await screen.findByRole("button", { name: /Create account/ });
-    const accountsButton = await screen.findByRole("button", { name: "Accounts" });
+    const accountsButton = await screen.findByRole("button", {
+      name: "Accounts",
+    });
     await userEvent.setup().click(accountsButton);
-    expect(screen.getByLabelText("Registered customer subject ID")).toBeVisible();
-    expect(screen.getByText(/Currency: INR · Opening balance: 10000 · Status: ACTIVE/)).toBeVisible();
+    expect(
+      screen.getByLabelText("Registered customer subject ID"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Currency: INR · Opening balance: 10000 · Status: ACTIVE/,
+      ),
+    ).toBeVisible();
   });
 
   it("shows only CUSTOMER controls and does not expose prohibited beneficiary actions", () => {
@@ -116,9 +166,15 @@ describe("role-aware banking navigation", () => {
     render(<App />);
 
     expect(screen.getByRole("button", { name: "Accounts" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Add Beneficiary" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "View Beneficiaries" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Edit|Delete|Transfer|External/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add Beneficiary" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "View Beneficiaries" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Edit|Delete|Transfer|External/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders forbidden as role-safe denial without server details", async () => {
@@ -128,7 +184,9 @@ describe("role-aware banking navigation", () => {
     );
     render(<App />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("You do not have permission");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You do not have permission",
+    );
     expect(screen.queryByText(/ER_403/)).not.toBeInTheDocument();
   });
 
@@ -139,7 +197,9 @@ describe("role-aware banking navigation", () => {
     );
     render(<App />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("banking service could not complete");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "banking service could not complete",
+    );
     expect(screen.getByText("Support request ID: support-500")).toBeVisible();
     expect(screen.queryByText(/INTERNAL_STACK/)).not.toBeInTheDocument();
   });
@@ -152,7 +212,9 @@ describe("role-aware banking navigation", () => {
       new BankingApiError("missing", 404, null, null, "support-404"),
     );
     const missingRender = render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("could not be found");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "could not be found",
+    );
     missingRender.unmount();
 
     window.history.pushState({}, "", "/accounts");
@@ -160,7 +222,9 @@ describe("role-aware banking navigation", () => {
       new BankingApiError("conflict", 409, "ER_CONFLICT", null, "support-409"),
     );
     const conflictRender = render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("conflicts with existing");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "conflicts with existing",
+    );
     expect(screen.getByText("Code: ER_CONFLICT")).toBeVisible();
     conflictRender.unmount();
 
@@ -169,12 +233,43 @@ describe("role-aware banking navigation", () => {
     const accountNumber = screen.getByLabelText("Account number");
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Beneficiary name"), "Synthetic");
-    await user.type(screen.getByLabelText("Account holder name"), "Synthetic Holder");
+    await user.type(
+      screen.getByLabelText("Account holder name"),
+      "Synthetic Holder",
+    );
     await user.type(accountNumber, "123");
     await user.type(screen.getByLabelText("IFSC"), "GXBK0001234");
     await user.type(screen.getByLabelText("Nickname"), "Home");
     await user.click(screen.getByRole("button", { name: "Add beneficiary" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("highlighted field");
-    expect(screen.getByText("Field: accountNumber")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Account number must contain exactly 12 digits.",
+    );
+    expect(
+      screen.getAllByText("Account number must contain exactly 12 digits."),
+    ).not.toHaveLength(0);
+    expect(accountNumber).toHaveClass("field-invalid");
+  });
+
+  it("renders unauthenticated backend errors without redirecting to Keycloak logout", async () => {
+    authenticatedRole("CUSTOMER");
+    window.history.pushState({}, "", "/accounts");
+    mockedAccounts.mockRejectedValue(
+      new BankingApiError(
+        "unauthenticated",
+        401,
+        "ER_401",
+        null,
+        "support-401",
+      ),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "backend could not validate",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Your accounts" }),
+    ).toBeVisible();
   });
 });

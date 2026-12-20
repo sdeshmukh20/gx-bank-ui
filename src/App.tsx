@@ -12,19 +12,11 @@ import {
 } from "./api/bankingApi";
 import type { Account, Beneficiary } from "./api/generated/models";
 
-function ApiErrorBanner({
-  error,
-  onUnauthenticated,
-}: {
-  error: BankingApiError | null;
-  onUnauthenticated?: () => void;
-}) {
-  useEffect(() => {
-    if (error?.status === "unauthenticated") onUnauthenticated?.();
-  }, [error, onUnauthenticated]);
+function ApiErrorBanner({ error }: { error: BankingApiError | null }) {
   if (!error) return null;
   const copy: Record<BankingApiError["status"], string> = {
-    unauthenticated: "Sign in is required to continue.",
+    unauthenticated:
+      "Authentication failed. The backend could not validate the signed-in session.",
     forbidden: "You do not have permission to access this resource.",
     missing: "The requested resource could not be found.",
     conflict: "The request conflicts with existing banking data.",
@@ -32,19 +24,21 @@ function ApiErrorBanner({
     server: "The banking service could not complete the request.",
     unavailable: "The banking service is currently unavailable.",
   };
+  const missingCopy =
+    error.reason && error.field
+      ? error.reason
+      : error.status === "missing" && error.field === "customerSubjectId"
+        ? "Registered customer not found. Check the subject ID and try again."
+        : copy[error.status];
   return (
     <div className="error-banner" role="alert">
-      <p>{copy[error.status]}</p>
-      {error.status === "validation" && error.field && (
-        <span>Field: {error.field}</span>
-      )}
+      <p>{missingCopy}</p>
       {error.status === "conflict" && error.code && (
         <span>Code: {error.code}</span>
       )}
-      {error.requestId &&
-        error.status !== "unauthenticated" && (
-          <span>Support request ID: {error.requestId}</span>
-        )}
+      {error.requestId && error.status !== "unauthenticated" && (
+        <span>Support request ID: {error.requestId}</span>
+      )}
     </div>
   );
 }
@@ -88,7 +82,10 @@ function App() {
     );
 
   return (
-    <main className={role ? "bank-shell" : "dashboard-shell"} data-role={role ?? "anonymous"}>
+    <main
+      className={role ? "bank-shell" : "dashboard-shell"}
+      data-role={role ?? "anonymous"}
+    >
       {role ? (
         <BankingApp
           role={role}
@@ -218,27 +215,16 @@ function BankingApp({
             role={role}
             accessToken={accessToken}
             navigate={navigate}
-            onUnauthenticated={logout}
           />
         )}
         {route === "/accounts" && (
-          <Accounts
-            role={role}
-            accessToken={accessToken}
-            onUnauthenticated={logout}
-          />
+          <Accounts role={role} accessToken={accessToken} />
         )}
         {route === "/beneficiaries/add" && role === "CUSTOMER" && (
-          <AddBeneficiary
-            accessToken={accessToken}
-            onUnauthenticated={logout}
-          />
+          <AddBeneficiary accessToken={accessToken} />
         )}
         {route === "/beneficiaries" && role === "CUSTOMER" && (
-          <ViewBeneficiaries
-            accessToken={accessToken}
-            onUnauthenticated={logout}
-          />
+          <ViewBeneficiaries accessToken={accessToken} />
         )}
       </section>
     </>
@@ -249,12 +235,10 @@ function Dashboard({
   role,
   accessToken,
   navigate,
-  onUnauthenticated,
 }: {
   role: BankingRole;
   accessToken: string;
   navigate: (path: string) => void;
-  onUnauthenticated: () => void;
 }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
@@ -292,7 +276,7 @@ function Dashboard({
       <h1>
         {role === "ADMIN" ? "Account administration" : "Your banking dashboard"}
       </h1>
-      <ApiErrorBanner error={error} onUnauthenticated={onUnauthenticated} />
+      <ApiErrorBanner error={error} />
       {loading ? (
         <div className="loading-state" role="status">
           Loading…
@@ -332,11 +316,9 @@ function Dashboard({
 function Accounts({
   role,
   accessToken,
-  onUnauthenticated,
 }: {
   role: BankingRole;
   accessToken: string;
-  onUnauthenticated: () => void;
 }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [subjectId, setSubjectId] = useState("");
@@ -370,6 +352,12 @@ function Accounts({
     event.preventDefault();
     setLoading(true);
     setError(null);
+    const trimmedSubjectId = subjectId.trim();
+    if (!trimmedSubjectId) {
+      setError(new BankingApiError("validation", 422, "ER_422", "customerSubjectId", null, "Registered customer subject ID is required."));
+      setLoading(false);
+      return;
+    }
     try {
       const account = await createAccount(accessToken, subjectId.trim());
       setAccounts((current) => [...current, account]);
@@ -389,16 +377,23 @@ function Accounts({
     <div className="page">
       <p className="eyebrow">Accounts</p>
       <h1>{role === "ADMIN" ? "Create customer account" : "Your accounts"}</h1>
-      <ApiErrorBanner error={error} onUnauthenticated={onUnauthenticated} />
+      <ApiErrorBanner error={error} />
       {role === "ADMIN" ? (
         <form className="bank-form" onSubmit={submit}>
           <label>
             Registered customer subject ID
             <input
+              id="customerSubjectId"
               required
+              className={error?.field === "customerSubjectId" ? "field-invalid" : undefined}
+              aria-invalid={error?.field === "customerSubjectId"}
+              aria-describedby={error?.field === "customerSubjectId" ? "customerSubjectId-error" : undefined}
               value={subjectId}
               onChange={(event) => setSubjectId(event.target.value)}
             />
+            {error?.field === "customerSubjectId" && error.reason && (
+              <span id="customerSubjectId-error" className="field-error">{error.reason}</span>
+            )}
           </label>
           <p className="fixed-policy">
             Currency: INR · Opening balance: 10000 · Status: ACTIVE
@@ -437,13 +432,7 @@ function Accounts({
   );
 }
 
-function AddBeneficiary({
-  accessToken,
-  onUnauthenticated,
-}: {
-  accessToken: string;
-  onUnauthenticated: () => void;
-}) {
+function AddBeneficiary({ accessToken }: { accessToken: string }) {
   const [form, setForm] = useState({
     beneficiaryName: "",
     accountHolderName: "",
@@ -459,10 +448,24 @@ function AddBeneficiary({
     event.preventDefault();
     setError(null);
     setSuccess(false);
+    if (!form.beneficiaryName.trim()) {
+      setError(new BankingApiError("validation", 422, "ER_422", "beneficiaryName", null, "Beneficiary name is required."));
+      return;
+    }
+    if (!form.accountHolderName.trim()) {
+      setError(new BankingApiError("validation", 422, "ER_422", "accountHolderName", null, "Account holder name is required."));
+      return;
+    }
     if (!/^\d{12}$/.test(form.accountNumber)) {
-      setError(
-        new BankingApiError("validation", 422, "ER_422", "accountNumber", null),
-      );
+      setError(new BankingApiError("validation", 422, "ER_422", "accountNumber", null, "Account number must contain exactly 12 digits."));
+      return;
+    }
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(form.ifsc) || !form.ifsc.startsWith("GXBK")) {
+      setError(new BankingApiError("validation", 422, "ER_422", "ifsc", null, "IFSC must use GX Bank format: 4 letters, 0, then 6 letters or digits."));
+      return;
+    }
+    if (!form.nickname.trim()) {
+      setError(new BankingApiError("validation", 422, "ER_422", "nickname", null, "Nickname is required."));
       return;
     }
     setSubmitting(true);
@@ -491,7 +494,7 @@ function AddBeneficiary({
     <div className="page">
       <p className="eyebrow">Beneficiaries</p>
       <h1>Add beneficiary</h1>
-      <ApiErrorBanner error={error} onUnauthenticated={onUnauthenticated} />
+      <ApiErrorBanner error={error} />
       {success && (
         <p className="success-message" role="status">
           Beneficiary added.
@@ -510,6 +513,7 @@ function AddBeneficiary({
           <label key={key}>
             {label}
             <input
+              id={key}
               required
               value={form[key]}
               onChange={(event) =>
@@ -519,7 +523,13 @@ function AddBeneficiary({
                 }))
               }
               inputMode={key === "accountNumber" ? "numeric" : "text"}
+              className={error?.field === key ? "field-invalid" : undefined}
+              aria-invalid={error?.field === key}
+              aria-describedby={error?.field === key ? `${key}-error` : undefined}
             />
+            {error?.field === key && error.reason && (
+              <span id={`${key}-error`} className="field-error">{error.reason}</span>
+            )}
           </label>
         ))}
         <button type="submit" disabled={submitting}>
@@ -530,13 +540,7 @@ function AddBeneficiary({
   );
 }
 
-function ViewBeneficiaries({
-  accessToken,
-  onUnauthenticated,
-}: {
-  accessToken: string;
-  onUnauthenticated: () => void;
-}) {
+function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<BankingApiError | null>(null);
@@ -567,7 +571,7 @@ function ViewBeneficiaries({
     <div className="page">
       <p className="eyebrow">Beneficiaries</p>
       <h1>View beneficiaries</h1>
-      <ApiErrorBanner error={error} onUnauthenticated={onUnauthenticated} />
+      <ApiErrorBanner error={error} />
       {loading ? (
         <div className="loading-state" role="status">
           Loading beneficiaries…

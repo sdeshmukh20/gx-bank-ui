@@ -292,6 +292,15 @@
   border-radius: 8px;
   padding: 9px 12px;
 }
+.bank-form input.field-invalid {
+  border: 2px solid #a74438;
+  background: #fff8f6;
+}
+.field-error {
+  color: #74362e;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
 .bank-form button,
 .dashboard-content button {
   min-height: 44px;
