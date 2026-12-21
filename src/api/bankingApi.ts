@@ -227,7 +227,9 @@ export function listAdminCustomers(
   accessToken: string,
 ): Promise<AdminCustomerSummary[]> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminCustomersApi(configuration).listAdminCustomers();
+    const response = await new AdminCustomersApi(
+      configuration,
+    ).listAdminCustomers();
     return response.data;
   });
 }
@@ -237,16 +239,18 @@ export function getAdminCustomer(
   subjectId: string,
 ): Promise<AdminCustomerDetail> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminCustomersApi(configuration).getAdminCustomer(subjectId);
+    const response = await new AdminCustomersApi(
+      configuration,
+    ).getAdminCustomer(subjectId);
     return response.data;
   });
 }
 
-export function listAdminIfscCodes(
-  accessToken: string,
-): Promise<IfscCode[]> {
+export function listAdminIfscCodes(accessToken: string): Promise<IfscCode[]> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminIFSCCodesApi(configuration).listAdminIfscCodes();
+    const response = await new AdminIFSCCodesApi(
+      configuration,
+    ).listAdminIfscCodes();
     return response.data;
   });
 }
@@ -256,7 +260,9 @@ export function createAdminIfscCode(
   payload: CreateIfscCodeRequest,
 ): Promise<IfscCode> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminIFSCCodesApi(configuration).createAdminIfscCode(payload);
+    const response = await new AdminIFSCCodesApi(
+      configuration,
+    ).createAdminIfscCode(payload);
     return response.data;
   });
 }
