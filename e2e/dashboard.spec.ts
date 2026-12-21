@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const gatewayUrl = "http://127.0.0.1:8081";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "http://localhost:5173",
+  "Access-Control-Allow-Origin": "http://localhost:5174",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
   "Access-Control-Allow-Headers": "X-Request-ID,Content-Type",
   "Access-Control-Expose-Headers": "X-Request-ID",

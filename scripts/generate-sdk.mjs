@@ -14,7 +14,7 @@ if (!existsSync(jar)) {
 const tempDir = resolve("/tmp/gx-bank-ui-openapi-1.0.0");
 rmSync(tempDir, { recursive: true, force: true });
 mkdirSync(tempDir, { recursive: true });
-execFileSync("jar", ["xf", jar, "openapi/gx-api-account.yaml"], {
+execFileSync("jar", ["xf", jar, "openapi"], {
   cwd: tempDir,
   stdio: "inherit",
 });
