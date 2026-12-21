@@ -3,15 +3,16 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
+const contractVersion = "2.0.0";
 const jar = join(
   homedir(),
-  ".m2/repository/com/gx/gx-lib-api-account/1.0.0/gx-lib-api-account-1.0.0.jar",
+  `.m2/repository/com/gx/gx-lib-api-account/${contractVersion}/gx-lib-api-account-${contractVersion}.jar`,
 );
 if (!existsSync(jar)) {
   throw new Error(`Contract artifact not found: ${jar}`);
 }
 
-const tempDir = resolve("/tmp/gx-bank-ui-openapi-1.0.0");
+const tempDir = resolve(`/tmp/gx-bank-ui-openapi-${contractVersion}`);
 rmSync(tempDir, { recursive: true, force: true });
 mkdirSync(tempDir, { recursive: true });
 execFileSync("jar", ["xf", jar, "openapi"], {
