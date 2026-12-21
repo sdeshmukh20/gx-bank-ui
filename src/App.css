@@ -641,6 +641,73 @@ td strong {
   overflow-wrap: anywhere;
 }
 
+.admin-table table {
+  min-width: 980px;
+}
+
+.admin-table th {
+  border-bottom: 1px solid var(--line);
+  background: #f7faf8;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+}
+
+.admin-table tbody tr {
+  transition: background 120ms ease;
+}
+
+.admin-table tbody tr:hover {
+  background: #f7faf8;
+}
+
+.status-pill.active {
+  background: #e7f3ec;
+  color: var(--green);
+}
+
+.status-pill.locked {
+  background: #f5e7e5;
+  color: #9b3d35;
+}
+
+.status-pill.pending {
+  background: #fff4d6;
+  color: #805b12;
+}
+
+.table-link {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bank-form select {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid #aebfb6;
+  border-radius: 9px;
+  padding: 11px 42px 11px 13px;
+  background: #fff;
+  color: var(--ink);
+  outline: none;
+  cursor: pointer;
+}
+
+.bank-form select:hover {
+  border-color: #83988d;
+}
+
+.bank-form select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(23, 107, 68, 0.14);
+}
+
+.ifsc-select-panel {
+  border-left: 4px solid var(--green);
+}
+
 @media (max-width: 1280px) {
   .bank-shell {
     width: 100%;

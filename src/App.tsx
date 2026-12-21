@@ -923,12 +923,13 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
             <table>
               <thead>
                 <tr>
-                  <th>Username</th>
-                  <th>First name</th>
-                  <th>Last name</th>
-                  <th>Email</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                  <th scope="col">Username</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">First name</th>
+                  <th scope="col">Last name</th>
+                  <th scope="col">Registration time</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -937,9 +938,10 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
                     <td>
                       <strong>{user.username}</strong>
                     </td>
+                    <td>{user.email || "—"}</td>
                     <td>{user.firstName || "—"}</td>
                     <td>{user.lastName || "—"}</td>
-                    <td>{user.email || "—"}</td>
+                    <td>{formatRegistrationTime(user.registrationTime)}</td>
                     <td>
                       <span className="status-pill pending">PENDING</span>
                     </td>
@@ -1344,26 +1346,53 @@ function Customers({
         </div>
       ) : (
         <section className="panel">
-          <div className="customer-grid">
-            {customers.map((customer) => (
-              <button
-                type="button"
-                className="customer-card"
-                key={customer.subjectId}
-                onClick={() =>
-                  navigate(
-                    `/customers/${encodeURIComponent(customer.subjectId)}`,
-                  )
-                }
-              >
-                <strong>
-                  {[customer.firstName, customer.lastName]
-                    .filter(Boolean)
-                    .join(" ") || customer.username}
-                </strong>
-                <span>{customer.email ?? customer.username}</span>
-              </button>
-            ))}
+          <div className="panel-heading">
+            <h2>Customer records</h2>
+            <span>
+              {customers.length} {customers.length === 1 ? "customer" : "customers"}
+            </span>
+          </div>
+          <div className="table-wrap admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Username</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">First name</th>
+                  <th scope="col">Last name</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Accounts</th>
+                  <th scope="col">Registration time</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customers.map((customer) => (
+                  <tr key={customer.subjectId}>
+                    <td><strong>{customer.username}</strong></td>
+                    <td>{customer.email || "—"}</td>
+                    <td>{customer.firstName || "—"}</td>
+                    <td>{customer.lastName || "—"}</td>
+                    <td>
+                      <span className={`status-pill ${customer.locked || !customer.enabled ? "locked" : "active"}`}>
+                        {accountStatusLabel(customer)}
+                      </span>
+                    </td>
+                    <td>{customer.accountCount ?? 0}</td>
+                    <td>{formatRegistrationTime(customer.registrationTime)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="table-link"
+                        onClick={() => navigate(`/customers/${encodeURIComponent(customer.subjectId)}`)}
+                      >
+                        View details
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}
@@ -1468,20 +1497,23 @@ function CustomerDetail({
         <div className="panel-heading">
           <h2>Customer details</h2>
         </div>
-        <div className="detail-grid">
-          <article className="balance-card">
-            <p>Username</p>
-            <h2>{detail.username}</h2>
-            <span>{detail.subjectId}</span>
-          </article>
-          <article className="balance-card">
-            <p>Name</p>
-            <h2>
-              {`${detail.firstName || ""} ${detail.lastName || ""}`.trim() ||
-                "—"}
-            </h2>
-            <span>{detail.email || "—"}</span>
-          </article>
+        <div className="profile-panel">
+          <div className="profile-avatar">{detail.username.slice(0, 1).toUpperCase()}</div>
+          <div className="profile-details">
+            <h2>{`${detail.firstName || ""} ${detail.lastName || ""}`.trim() || detail.username}</h2>
+            <p>GX Bank customer</p>
+            <span className={`status-pill ${detail.locked || !detail.enabled ? "locked" : "active"}`}>
+              {detail.locked || !detail.enabled ? "Locked" : "Active"}
+            </span>
+          </div>
+          <dl className="profile-fields">
+            <div><dt>Username</dt><dd>{detail.username}</dd></div>
+            <div><dt>Email</dt><dd>{detail.email || "—"}</dd></div>
+            <div><dt>First name</dt><dd>{detail.firstName || "—"}</dd></div>
+            <div><dt>Last name</dt><dd>{detail.lastName || "—"}</dd></div>
+            <div><dt>Accounts</dt><dd>{detail.accountCount ?? detail.accounts?.length ?? 0}</dd></div>
+            <div><dt>Registration time</dt><dd>{formatRegistrationTime(detail.registrationTime)}</dd></div>
+          </dl>
         </div>
       </section>
       <section className="panel">
@@ -1518,7 +1550,7 @@ function CustomerDetail({
           </div>
         )}
       </section>
-      <section className="panel">
+      <section className="panel ifsc-select-panel">
         <div className="panel-heading">
           <h2>Add account</h2>
         </div>
@@ -1546,6 +1578,20 @@ function CustomerDetail({
       </section>
     </div>
   );
+}
+
+function formatRegistrationTime(value?: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function accountStatusLabel(customer: AdminCustomerSummary): string {
+  return customer.locked || !customer.enabled ? "Locked" : "Active";
 }
 
 export default App;
