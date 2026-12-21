@@ -833,7 +833,6 @@ function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
     <div className="page">
       <div className="page-heading"><div><p className="eyebrow">Beneficiaries</p><h1>View beneficiaries</h1></div></div>
       <ApiErrorBanner error={error} />
-      {success && <p className="success-message" role="status">Payment completed successfully.</p>}
       {loading ? (
         <div className="state-card" role="status"><span className="spinner" />Loading beneficiaries…</div>
       ) : beneficiaries.length === 0 ? (
@@ -861,21 +860,59 @@ function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
             </div>
           </section>
           {selected && (
-            <section className="panel ifsc-select-panel">
-              <div className="panel-heading"><h2>Make payment to {selected.nickname}</h2><span>{selected.accountNumber} · {selected.ifscCode}</span></div>
-              <form className="bank-form" onSubmit={transfer}>
-                <label>From your account
-                  <select required value={sourceAccountNumber} onChange={(event) => setSourceAccountNumber(event.target.value)}>
-                    <option value="">Select source account</option>
-                    {accounts.map((account) => <option key={account.accountNumber} value={account.accountNumber}>{account.accountNumber} — {account.ifscCode} — INR {account.balance}</option>)}
-                  </select>
-                </label>
-                <label>Destination account<input value={selected.accountNumber} readOnly /></label>
-                <label>Destination IFSC<input value={selected.ifscCode} readOnly /></label>
-                <label>Amount (INR)<input required type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-                <button className="primary-button" type="submit" disabled={submitting}>{submitting ? "Processing…" : "Transfer payment"}</button>
-              </form>
-            </section>
+            <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !submitting) {
+                setSelected(null);
+                setAmount("");
+                setSourceAccountNumber("");
+                setError(null);
+              }
+            }}>
+              <section className="payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title">
+                <button type="button" className="modal-close" aria-label="Close payment" disabled={submitting} onClick={() => {
+                  setSelected(null);
+                  setAmount("");
+                  setSourceAccountNumber("");
+                  setSuccess(false);
+                  setError(null);
+                }}>×</button>
+                {success ? (
+                  <div className="payment-success" role="status">
+                    <div className="success-icon">✓</div>
+                    <p className="eyebrow">Payment completed</p>
+                    <h2 id="payment-modal-title">Transfer successful</h2>
+                    <p>Payment to <strong>{selected.nickname}</strong> was completed.</p>
+                    <button type="button" className="primary-button" onClick={() => {
+                      setSelected(null);
+                      setAmount("");
+                      setSourceAccountNumber("");
+                      setSuccess(false);
+                    }}>Close</button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="payment-modal-header">
+                      <p className="eyebrow">Make a payment</p>
+                      <h2 id="payment-modal-title">Pay {selected.nickname}</h2>
+                      <p>{selected.beneficiaryName} · {selected.accountNumber} · {selected.ifscCode}</p>
+                    </div>
+                    <ApiErrorBanner error={error} />
+                    <form className="bank-form payment-form" onSubmit={transfer}>
+                      <label>From your account
+                        <select required value={sourceAccountNumber} onChange={(event) => setSourceAccountNumber(event.target.value)}>
+                          <option value="">Select source account</option>
+                          {accounts.map((account) => <option key={account.accountNumber} value={account.accountNumber}>{account.accountNumber} — {account.ifscCode} — INR {account.balance}</option>)}
+                        </select>
+                      </label>
+                      <label>Destination account<input value={selected.accountNumber} readOnly /></label>
+                      <label>Destination IFSC<input value={selected.ifscCode} readOnly /></label>
+                      <label>Amount (INR)<input required type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+                      <button className="primary-button" type="submit" disabled={submitting}>{submitting ? "Processing…" : "Transfer payment"}</button>
+                    </form>
+                  </>
+                )}
+              </section>
+            </div>
           )}
         </>
       )}
