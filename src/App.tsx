@@ -17,12 +17,19 @@ import {
   getPendingUser,
   assignUserRole,
   getMyProfile,
+  listAdminIfscCodes,
+  createAdminIfscCode,
+  listAdminCustomers,
+  getAdminCustomer,
 } from "./api/bankingApi";
 import type {
   Account,
   Beneficiary,
   PendingUser,
   MyProfile,
+  IfscCode,
+  AdminCustomerSummary,
+  AdminCustomerDetail,
 } from "./api/generated/models";
 
 function ApiErrorBanner({ error }: { error: BankingApiError | null }) {
@@ -76,11 +83,21 @@ function App() {
 
   const validRoutes =
     role === "ADMIN"
-      ? ["/", "/accounts", "/pending-users", "/profile"]
+      ? [
+          "/",
+          "/accounts",
+          "/ifsc-codes",
+          "/customers",
+          "/pending-users",
+          "/profile",
+        ]
       : role === "CUSTOMER"
         ? ["/", "/accounts", "/beneficiaries/add", "/beneficiaries", "/profile"]
         : ["/"];
-  if (!validRoutes.includes(route))
+  const routeAllowed =
+    validRoutes.includes(route) ||
+    (role === "ADMIN" && route.startsWith("/customers/"));
+  if (!routeAllowed)
     return (
       <main className="dashboard-shell">
         <section className="dashboard-card">
@@ -242,6 +259,20 @@ function BankingApp({
               >
                 Pending Requests
               </button>
+              <button
+                type="button"
+                className={route === "/ifsc-codes" ? "active" : ""}
+                onClick={() => navigate("/ifsc-codes")}
+              >
+                IFSC Codes
+              </button>
+              <button
+                type="button"
+                className={route.startsWith("/customers") ? "active" : ""}
+                onClick={() => navigate("/customers")}
+              >
+                Customers
+              </button>
             </>
           )}
         </nav>
@@ -274,7 +305,7 @@ function BankingApp({
           />
         )}
         {route === "/accounts" && (
-          <Accounts role={role} accessToken={accessToken} />
+          <Accounts role={role} accessToken={accessToken} navigate={navigate} />
         )}
         {route === "/beneficiaries/add" && role === "CUSTOMER" && (
           <AddBeneficiary accessToken={accessToken} />
@@ -286,6 +317,18 @@ function BankingApp({
           <PendingUsers accessToken={accessToken} />
         )}
         {route === "/profile" && <MyProfilePage accessToken={accessToken} />}
+        {route === "/ifsc-codes" && role === "ADMIN" && (
+          <IfscCodes accessToken={accessToken} />
+        )}
+        {route === "/customers" && role === "ADMIN" && (
+          <Customers accessToken={accessToken} navigate={navigate} />
+        )}
+        {route.startsWith("/customers/") && role === "ADMIN" && (
+          <CustomerDetail
+            accessToken={accessToken}
+            subjectId={decodeURIComponent(route.slice("/customers/".length))}
+          />
+        )}
       </section>
     </>
   );
@@ -418,12 +461,13 @@ function Dashboard({
 function Accounts({
   role,
   accessToken,
+  navigate,
 }: {
   role: BankingRole;
   accessToken: string;
+  navigate: (path: string) => void;
 }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [subjectId, setSubjectId] = useState("");
   const [loading, setLoading] = useState(role === "CUSTOMER");
   const [error, setError] = useState<BankingApiError | null>(null);
 
@@ -450,40 +494,6 @@ function Accounts({
     };
   }, [role, accessToken]);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setLoading(true);
-    setError(null);
-    const trimmedSubjectId = subjectId.trim();
-    if (!trimmedSubjectId) {
-      setError(
-        new BankingApiError(
-          "validation",
-          422,
-          "ER_422",
-          "customerSubjectId",
-          null,
-          "Registered customer subject ID is required.",
-        ),
-      );
-      setLoading(false);
-      return;
-    }
-    try {
-      const account = await createAccount(accessToken, subjectId.trim());
-      setAccounts((current) => [...current, account]);
-      setSubjectId("");
-    } catch (caught) {
-      setError(
-        caught instanceof BankingApiError
-          ? caught
-          : new BankingApiError("unavailable", 0, null, null, null),
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
     <div className="page">
       <div className="page-heading">
@@ -498,45 +508,16 @@ function Accounts({
       {role === "ADMIN" ? (
         <section className="panel account-create-panel">
           <div className="panel-heading">
-            <h2>New account</h2>
+            <h2>Select a customer</h2>
           </div>
-          <form className="bank-form" onSubmit={submit}>
-            <label>
-              Registered customer subject ID
-              <input
-                id="customerSubjectId"
-                required
-                className={
-                  error?.field === "customerSubjectId"
-                    ? "field-invalid"
-                    : undefined
-                }
-                aria-invalid={error?.field === "customerSubjectId"}
-                aria-describedby={
-                  error?.field === "customerSubjectId"
-                    ? "customerSubjectId-error"
-                    : undefined
-                }
-                value={subjectId}
-                onChange={(event) => setSubjectId(event.target.value)}
-              />
-              {error?.field === "customerSubjectId" && error.reason && (
-                <span id="customerSubjectId-error" className="field-error">
-                  {error.reason}
-                </span>
-              )}
-            </label>
-            <p className="fixed-policy">
-              Currency: INR · Opening balance: 10000 · Status: ACTIVE
-            </p>
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={loading || !subjectId.trim()}
-            >
-              {loading ? "Creating…" : "Create account"}
-            </button>
-          </form>
+          <p>Choose an eligible customer and select an existing IFSC code.</p>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => navigate("/customers")}
+          >
+            View customers
+          </button>
         </section>
       ) : loading ? (
         <div className="state-card" role="status">
@@ -589,7 +570,7 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
     beneficiaryName: "",
     accountHolderName: "",
     accountNumber: "",
-    ifsc: "",
+    ifscCode: "",
     nickname: "",
   });
   const [error, setError] = useState<BankingApiError | null>(null);
@@ -639,18 +620,15 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
       );
       return;
     }
-    if (
-      !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(form.ifsc) ||
-      !form.ifsc.startsWith("GXBK")
-    ) {
+    if (!/^[A-Z]{4}$/.test(form.ifscCode.trim().toUpperCase())) {
       setError(
         new BankingApiError(
           "validation",
           422,
           "ER_422",
-          "ifsc",
+          "ifscCode",
           null,
-          "IFSC must use GX Bank format: 4 letters, 0, then 6 letters or digits.",
+          "IFSC code must contain exactly four uppercase letters.",
         ),
       );
       return;
@@ -670,13 +648,16 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
     }
     setSubmitting(true);
     try {
-      await addBeneficiary(accessToken, form);
+      await addBeneficiary(accessToken, {
+        ...form,
+        ifscCode: form.ifscCode.trim().toUpperCase(),
+      });
       setSuccess(true);
       setForm({
         beneficiaryName: "",
         accountHolderName: "",
         accountNumber: "",
-        ifsc: "",
+        ifscCode: "",
         nickname: "",
       });
     } catch (caught) {
@@ -714,7 +695,7 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
               ["beneficiaryName", "Beneficiary name"],
               ["accountHolderName", "Account holder name"],
               ["accountNumber", "Account number"],
-              ["ifsc", "IFSC"],
+              ["ifscCode", "IFSC"],
               ["nickname", "Nickname"],
             ] as const
           ).map(([key, label]) => (
@@ -834,7 +815,7 @@ function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
                     <td>{beneficiary.beneficiaryName}</td>
                     <td>{beneficiary.accountHolderName}</td>
                     <td>{beneficiary.accountNumber}</td>
-                    <td>{beneficiary.ifsc}</td>
+                    <td>{beneficiary.ifscCode}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1135,6 +1116,433 @@ function PendingApproval({
         </div>
       </div>
     </section>
+  );
+}
+
+function IfscCodes({ accessToken }: { accessToken: string }) {
+  const [codes, setCodes] = useState<IfscCode[]>([]);
+  const [form, setForm] = useState({ ifscCode: "", city: "", state: "" });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<BankingApiError | null>(null);
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      setCodes(await listAdminIfscCodes(accessToken));
+    } catch (caught) {
+      setError(
+        caught instanceof BankingApiError
+          ? caught
+          : new BankingApiError("unavailable", 0, null, null, null),
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, [accessToken]);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    const ifscCode = form.ifscCode.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(ifscCode)) {
+      setError(
+        new BankingApiError(
+          "validation",
+          422,
+          "ER_422",
+          "ifscCode",
+          null,
+          "Code must contain exactly four uppercase letters.",
+        ),
+      );
+      return;
+    }
+    if (!form.city.trim() || !form.state.trim()) {
+      setError(
+        new BankingApiError(
+          "validation",
+          422,
+          "ER_422",
+          "city",
+          null,
+          "City and state are required.",
+        ),
+      );
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const created = await createAdminIfscCode(accessToken, {
+        ifscCode,
+        city: form.city.trim(),
+        state: form.state.trim(),
+      });
+      setCodes((current) =>
+        [...current, created].sort((a, b) =>
+          a.ifscCode.localeCompare(b.ifscCode),
+        ),
+      );
+      setForm({ ifscCode: "", city: "", state: "" });
+    } catch (caught) {
+      setError(
+        caught instanceof BankingApiError
+          ? caught
+          : new BankingApiError("unavailable", 0, null, null, null),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+  return (
+    <div className="page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Administrator</p>
+          <h1>IFSC codes</h1>
+        </div>
+      </div>
+      <ApiErrorBanner error={error} />
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Add a code</h2>
+        </div>
+        <form className="bank-form" onSubmit={submit}>
+          <label>
+            Four-letter code
+            <input
+              id="ifscCode"
+              required
+              maxLength={4}
+              value={form.ifscCode}
+              onChange={(e) =>
+                setForm((c) => ({ ...c, ifscCode: e.target.value }))
+              }
+            />
+          </label>
+          <label>
+            City
+            <input
+              id="city"
+              required
+              value={form.city}
+              onChange={(e) => setForm((c) => ({ ...c, city: e.target.value }))}
+            />
+          </label>
+          <label>
+            State or union territory
+            <input
+              id="state"
+              required
+              value={form.state}
+              onChange={(e) =>
+                setForm((c) => ({ ...c, state: e.target.value }))
+              }
+            />
+          </label>
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={submitting}
+          >
+            {submitting ? "Adding…" : "Add code"}
+          </button>
+        </form>
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Existing codes</h2>
+          <span>{codes.length}</span>
+        </div>
+        {loading ? (
+          <div className="state-card" role="status">
+            Loading codes…
+          </div>
+        ) : codes.length === 0 ? (
+          <div className="state-card">
+            <h2>No codes</h2>
+            <p>No IFSC codes are available.</p>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>City</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {codes.map((code) => (
+                  <tr key={code.ifscCode}>
+                    <td>
+                      <strong>{code.ifscCode}</strong>
+                    </td>
+                    <td>{code.city}</td>
+                    <td>{code.state}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Customers({
+  accessToken,
+  navigate,
+}: {
+  accessToken: string;
+  navigate: (path: string) => void;
+}) {
+  const [customers, setCustomers] = useState<AdminCustomerSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<BankingApiError | null>(null);
+  useEffect(() => {
+    let active = true;
+    listAdminCustomers(accessToken)
+      .then((value) => {
+        if (active) setCustomers(value);
+      })
+      .catch((caught) => {
+        if (active)
+          setError(
+            caught instanceof BankingApiError
+              ? caught
+              : new BankingApiError("unavailable", 0, null, null, null),
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
+  return (
+    <div className="page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Administrator</p>
+          <h1>Customers</h1>
+        </div>
+      </div>
+      <ApiErrorBanner error={error} />
+      {loading ? (
+        <div className="state-card" role="status">
+          Loading customers…
+        </div>
+      ) : customers.length === 0 ? (
+        <div className="state-card">
+          <h2>No customers</h2>
+        </div>
+      ) : (
+        <section className="panel">
+          <div className="customer-grid">
+            {customers.map((customer) => (
+              <button
+                type="button"
+                className="customer-card"
+                key={customer.subjectId}
+                onClick={() =>
+                  navigate(
+                    `/customers/${encodeURIComponent(customer.subjectId)}`,
+                  )
+                }
+              >
+                <strong>
+                  {[customer.firstName, customer.lastName]
+                    .filter(Boolean)
+                    .join(" ") || customer.username}
+                </strong>
+                <span>{customer.email ?? customer.username}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function CustomerDetail({
+  accessToken,
+  subjectId,
+}: {
+  accessToken: string;
+  subjectId: string;
+}) {
+  const [detail, setDetail] = useState<(AdminCustomerDetail & { accounts?: Account[] }) | null>(null);
+  const [codes, setCodes] = useState<IfscCode[]>([]);
+  const [selectedCode, setSelectedCode] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<BankingApiError | null>(null);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getAdminCustomer(accessToken, subjectId),
+      listAdminIfscCodes(accessToken),
+    ])
+      .then(([customer, availableCodes]) => {
+        if (active) {
+          setDetail(customer);
+          setCodes(availableCodes);
+        }
+      })
+      .catch((caught) => {
+        if (active)
+          setError(
+            caught instanceof BankingApiError
+              ? caught
+              : new BankingApiError("unavailable", 0, null, null, null),
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accessToken, subjectId]);
+  async function createForCustomer(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedCode) {
+      setError(
+        new BankingApiError(
+          "validation",
+          422,
+          "ER_422",
+          "ifscCode",
+          null,
+          "Select an existing IFSC code.",
+        ),
+      );
+      return;
+    }
+    setCreating(true);
+    setError(null);
+    try {
+      const account = await createAccount(accessToken, subjectId, selectedCode);
+      setDetail((current) =>
+        current
+          ? { ...current, accounts: [...(current.accounts ?? []), account] }
+          : current,
+      );
+    } catch (caught) {
+      setError(
+        caught instanceof BankingApiError
+          ? caught
+          : new BankingApiError("unavailable", 0, null, null, null),
+      );
+    } finally {
+      setCreating(false);
+    }
+  }
+  if (loading)
+    return (
+      <div className="state-card" role="status">
+        <span className="spinner" />
+        Loading customer details…
+      </div>
+    );
+  if (!detail) return null;
+  return (
+    <div className="page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Customer</p>
+          <h1>Details</h1>
+        </div>
+      </div>
+      <ApiErrorBanner error={error} />
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Customer details</h2>
+        </div>
+        <div className="detail-grid">
+          <article className="balance-card">
+            <p>Username</p>
+            <h2>{detail.username}</h2>
+            <span>{detail.subjectId}</span>
+          </article>
+          <article className="balance-card">
+            <p>Name</p>
+            <h2>
+              {`${detail.firstName || ""} ${detail.lastName || ""}`.trim() ||
+                "—"}
+            </h2>
+            <span>{detail.email || "—"}</span>
+          </article>
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Accounts</h2>
+        </div>
+        {detail.accounts?.length === 0 ? (
+          <div className="state-card">
+            <h2>No accounts</h2>
+            <p>This customer has no accounts.</p>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Account number</th>
+                  <th>Balance</th>
+                  <th>Currency</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(detail.accounts ?? []).map((account) => (
+                  <tr key={account.accountNumber}>
+                    <td>{account.accountNumber}</td>
+                    <td>₹{account.balance.toLocaleString("en-IN")}</td>
+                    <td>{account.currency}</td>
+                    <td>{account.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Add account</h2>
+        </div>
+        <form className="bank-form" onSubmit={createForCustomer}>
+          <label>
+            Select an IFSC code
+            <select
+              id="ifscCode"
+              required
+              value={selectedCode}
+              onChange={(e) => setSelectedCode(e.target.value)}
+            >
+              <option value="">Choose an IFSC code</option>
+              {codes.map((code) => (
+                <option key={code.ifscCode} value={code.ifscCode}>
+                  {code.ifscCode} - {code.city}, {code.state}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="primary-button" disabled={creating}>
+            {creating ? "Creating…" : "Create account"}
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }
 

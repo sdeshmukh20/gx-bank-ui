@@ -4,12 +4,18 @@ import { AccountsApi } from "./generated/api/accounts-api";
 import { BeneficiariesApi } from "./generated/api/beneficiaries-api";
 import { AdminProfilesApi } from "./generated/api/admin-profiles-api";
 import { UserProfilesApi } from "./generated/api/user-profiles-api";
+import { AdminCustomersApi } from "./generated/api/admin-customers-api";
+import { AdminIFSCCodesApi } from "./generated/api/admin-ifsccodes-api";
 import type {
   Account,
+  AdminCustomerDetail,
+  AdminCustomerSummary,
   Beneficiary,
   CreateAccountRequest,
   CreateBeneficiaryRequest,
+  CreateIfscCodeRequest,
   ErrorResponse,
+  IfscCode,
   PendingUser,
   AssignRoleRequest,
   UserRoleAssignment,
@@ -141,8 +147,9 @@ export function getCustomerAccounts(accessToken: string): Promise<Account[]> {
 export function createAccount(
   accessToken: string,
   customerSubjectId: string,
+  ifscCode: string,
 ): Promise<Account> {
-  const payload: CreateAccountRequest = { customerSubjectId };
+  const payload: CreateAccountRequest = { customerSubjectId, ifscCode };
   return execute(accessToken, async (configuration) => {
     const response = await new AccountsApi(configuration).createAccount(
       payload,
@@ -212,6 +219,44 @@ export function assignUserRole(
 export function getMyProfile(accessToken: string): Promise<MyProfile> {
   return execute(accessToken, async (configuration) => {
     const response = await new UserProfilesApi(configuration).getMyProfile();
+    return response.data;
+  });
+}
+
+export function listAdminCustomers(
+  accessToken: string,
+): Promise<AdminCustomerSummary[]> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminCustomersApi(configuration).listAdminCustomers();
+    return response.data;
+  });
+}
+
+export function getAdminCustomer(
+  accessToken: string,
+  subjectId: string,
+): Promise<AdminCustomerDetail> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminCustomersApi(configuration).getAdminCustomer(subjectId);
+    return response.data;
+  });
+}
+
+export function listAdminIfscCodes(
+  accessToken: string,
+): Promise<IfscCode[]> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminIFSCCodesApi(configuration).listAdminIfscCodes();
+    return response.data;
+  });
+}
+
+export function createAdminIfscCode(
+  accessToken: string,
+  payload: CreateIfscCodeRequest,
+): Promise<IfscCode> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminIFSCCodesApi(configuration).createAdminIfscCode(payload);
     return response.data;
   });
 }

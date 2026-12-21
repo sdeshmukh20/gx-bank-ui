@@ -178,13 +178,9 @@ describe("role-aware banking navigation", () => {
       name: "Accounts",
     });
     await userEvent.setup().click(accountsButton);
+    expect(screen.getByText("Select a customer")).toBeVisible();
     expect(
-      screen.getByLabelText("Registered customer subject ID"),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        /Currency: INR · Opening balance: 10000 · Status: ACTIVE/,
-      ),
+      screen.getByRole("button", { name: "View customers" }),
     ).toBeVisible();
   });
 
