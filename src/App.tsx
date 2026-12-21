@@ -21,6 +21,9 @@ import {
   createAdminIfscCode,
   listAdminCustomers,
   getAdminCustomer,
+  listPayments,
+  createPayment,
+  getAdminDashboardSummary,
 } from "./api/bankingApi";
 import type {
   Account,
@@ -30,6 +33,8 @@ import type {
   IfscCode,
   AdminCustomerSummary,
   AdminCustomerDetail,
+  Payment,
+  AdminDashboardSummary,
 } from "./api/generated/models";
 
 function ApiErrorBanner({ error }: { error: BankingApiError | null }) {
@@ -90,9 +95,10 @@ function App() {
           "/customers",
           "/pending-users",
           "/profile",
+          "/admin-dashboard",
         ]
       : role === "CUSTOMER"
-        ? ["/", "/accounts", "/beneficiaries/add", "/beneficiaries", "/profile"]
+        ? ["/", "/accounts", "/beneficiaries/add", "/beneficiaries", "/payments", "/profile"]
         : ["/"];
   const routeAllowed =
     validRoutes.includes(route) ||
@@ -241,6 +247,13 @@ function BankingApp({
               >
                 View Beneficiaries
               </button>
+              <button
+                type="button"
+                className={route === "/payments" ? "active" : ""}
+                onClick={() => navigate("/payments")}
+              >
+                Payments
+              </button>
             </>
           )}
           {role === "ADMIN" && (
@@ -272,6 +285,13 @@ function BankingApp({
                 onClick={() => navigate("/customers")}
               >
                 Customers
+              </button>
+              <button
+                type="button"
+                className={route === "/admin-dashboard" ? "active" : ""}
+                onClick={() => navigate("/admin-dashboard")}
+              >
+                Admin Dashboard
               </button>
             </>
           )}
@@ -328,6 +348,12 @@ function BankingApp({
             accessToken={accessToken}
             subjectId={decodeURIComponent(route.slice("/customers/".length))}
           />
+        )}
+        {route === "/payments" && role === "CUSTOMER" && (
+          <Payments accessToken={accessToken} />
+        )}
+        {route === "/admin-dashboard" && role === "ADMIN" && (
+          <AdminDashboard accessToken={accessToken} />
         )}
       </section>
     </>
@@ -1576,6 +1602,133 @@ function CustomerDetail({
           </button>
         </form>
       </section>
+    </div>
+  );
+}
+
+function Payments({ accessToken }: { accessToken: string }) {
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [sourceAccountNumber, setSourceAccountNumber] = useState("");
+  const [destinationAccountNumber, setDestinationAccountNumber] = useState("");
+  const [destinationIfscCode, setDestinationIfscCode] = useState("");
+  const [amount, setAmount] = useState("");
+  const [error, setError] = useState<BankingApiError | null>(null);
+  const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCustomerAccounts(accessToken), listPayments(accessToken)])
+      .then(([ownedAccounts, history]) => {
+        if (active) {
+          setAccounts(ownedAccounts);
+          setPayments(history);
+        }
+      })
+      .catch((caught) => {
+        if (active) setError(caught instanceof BankingApiError ? caught : new BankingApiError("unavailable", 0, null, null, null));
+      });
+    return () => { active = false; };
+  }, [accessToken]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSuccess(false);
+    const numericAmount = Number(amount);
+    const source = accounts.find((account) => account.accountNumber === sourceAccountNumber);
+    if (!source) {
+      setError(new BankingApiError("validation", 422, "ER_422", "sourceAccountNumber", null, "Select a source account."));
+      return;
+    }
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError(new BankingApiError("validation", 422, "ER_422", "amount", null, "Enter a valid positive amount."));
+      return;
+    }
+    if (source.balance - numericAmount < 100) {
+      setError(new BankingApiError("validation", 422, "ER_422", "amount", null, "The source balance must remain at least INR 100."));
+      return;
+    }
+    try {
+      await createPayment(accessToken, {
+        sourceAccountNumber,
+        destinationAccountNumber,
+        destinationIfscCode: destinationIfscCode.trim().toUpperCase(),
+        amount: numericAmount,
+      });
+      setSuccess(true);
+      setAmount("");
+      setDestinationAccountNumber("");
+      setDestinationIfscCode("");
+      setPayments(await listPayments(accessToken));
+      setAccounts(await getCustomerAccounts(accessToken));
+    } catch (caught) {
+      setError(caught instanceof BankingApiError ? caught : new BankingApiError("unavailable", 0, null, null, null));
+    }
+  }
+
+  return (
+    <div className="page">
+      <div className="page-heading"><div><p className="eyebrow">Customer</p><h1>Payments</h1></div></div>
+      <ApiErrorBanner error={error} />
+      {success && <p className="success-message" role="status">Payment completed successfully.</p>}
+      <section className="panel ifsc-select-panel">
+        <div className="panel-heading"><h2>Make a payment</h2></div>
+        <form className="bank-form" onSubmit={submit}>
+          <label>Source account
+            <select required value={sourceAccountNumber} onChange={(event) => setSourceAccountNumber(event.target.value)}>
+              <option value="">Select source account</option>
+              {accounts.map((account) => <option key={account.accountNumber} value={account.accountNumber}>{account.accountNumber} — {account.ifscCode} — INR {account.balance}</option>)}
+            </select>
+          </label>
+          <label>Destination account number<input required maxLength={12} value={destinationAccountNumber} onChange={(event) => setDestinationAccountNumber(event.target.value)} inputMode="numeric" /></label>
+          <label>Destination IFSC code<input required maxLength={4} value={destinationIfscCode} onChange={(event) => setDestinationIfscCode(event.target.value.toUpperCase())} /></label>
+          <label>Amount (INR)<input required type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+          <button className="primary-button" type="submit">Transfer payment</button>
+        </form>
+      </section>
+      <section className="panel">
+        <div className="panel-heading"><h2>Transaction history</h2><span>{payments.length}</span></div>
+        {payments.length === 0 ? <div className="state-card"><h2>No payments</h2></div> : (
+          <div className="table-wrap admin-table"><table><thead><tr><th>Created</th><th>Source</th><th>Destination</th><th>IFSC</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+            {payments.map((payment) => <tr key={payment.paymentId}><td>{formatRegistrationTime(payment.createdAt)}</td><td>{payment.sourceAccountNumber}</td><td>{payment.destinationAccountNumber}</td><td>{payment.destinationIfscCode}</td><td>₹{payment.amount.toLocaleString("en-IN")}</td><td><span className="status-pill active">{payment.status}</span></td></tr>)}
+          </tbody></table></div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function AdminDashboard({ accessToken }: { accessToken: string }) {
+  const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
+  const [error, setError] = useState<BankingApiError | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getAdminDashboardSummary(accessToken)
+      .then((value) => { if (active) setSummary(value); })
+      .catch((caught) => { if (active) setError(caught instanceof BankingApiError ? caught : new BankingApiError("unavailable", 0, null, null, null)); });
+    return () => { active = false; };
+  }, [accessToken]);
+
+  return (
+    <div className="page">
+      <div className="page-heading"><div><p className="eyebrow">Administrator</p><h1>Dashboard</h1></div></div>
+      <ApiErrorBanner error={error} />
+      {summary && (
+        <>
+          <section className="metric-grid">
+            <article><p>Total customers</p><h2>{summary.totalCustomers}</h2></article>
+            <article><p>Total accounts</p><h2>{summary.totalAccounts}</h2></article>
+          </section>
+          <section className="panel">
+            <div className="panel-heading"><h2>Accounts by IFSC code and city</h2></div>
+            <div className="table-wrap admin-table"><table><thead><tr><th>IFSC code</th><th>City</th><th>State</th><th>Accounts</th></tr></thead><tbody>
+              {summary.ifscAccountCounts.map((item) => <tr key={item.ifscCode}><td><strong>{item.ifscCode}</strong></td><td>{item.city}</td><td>{item.state}</td><td>{item.accountCount}</td></tr>)}
+            </tbody></table></div>
+          </section>
+        </>
+      )}
     </div>
   );
 }
