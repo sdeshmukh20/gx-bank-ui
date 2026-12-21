@@ -1378,7 +1378,9 @@ function CustomerDetail({
   accessToken: string;
   subjectId: string;
 }) {
-  const [detail, setDetail] = useState<(AdminCustomerDetail & { accounts?: Account[] }) | null>(null);
+  const [detail, setDetail] = useState<
+    (AdminCustomerDetail & { accounts?: Account[] }) | null
+  >(null);
   const [codes, setCodes] = useState<IfscCode[]>([]);
   const [selectedCode, setSelectedCode] = useState("");
   const [loading, setLoading] = useState(true);
