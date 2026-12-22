@@ -399,6 +399,7 @@ function Dashboard({
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [loading, setLoading] = useState(role === "CUSTOMER");
+  const [summaryLoading, setSummaryLoading] = useState(role === "ADMIN");
   const [error, setError] = useState<BankingApiError | null>(null);
 
   useEffect(() => {
@@ -438,6 +439,9 @@ function Dashboard({
               ? caught
               : new BankingApiError("unavailable", 0, null, null, null),
           );
+      })
+      .finally(() => {
+        if (active) setSummaryLoading(false);
       });
     return () => {
       active = false;
@@ -481,7 +485,10 @@ function Dashboard({
               Create account
             </button>
           </section>
-          <AdminDashboardSummaryPanel summary={summary} />
+          <AdminDashboardSummaryPanel
+            loading={summaryLoading}
+            summary={summary}
+          />
         </>
       ) : (
         <>
@@ -1968,10 +1975,20 @@ function Payments({ accessToken }: { accessToken: string }) {
 }
 
 function AdminDashboardSummaryPanel({
+  loading,
   summary,
 }: {
+  loading: boolean;
   summary: AdminDashboardSummary | null;
 }) {
+  if (loading) {
+    return (
+      <div className="state-card" role="status">
+        <span className="spinner" />
+        Loading administration overview…
+      </div>
+    );
+  }
   return summary ? (
     <>
       <section className="metric-grid">

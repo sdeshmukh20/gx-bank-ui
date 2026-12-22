@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { useOidcAuth } from "./hooks/useOidcAuth";
@@ -105,6 +105,37 @@ describe("hotfixv3 account IFSC display", () => {
 });
 
 describe("consolidated ADMIN dashboard", () => {
+  it("shows overview loading feedback until admin metrics arrive", async () => {
+    signIn("ADMIN");
+    let resolveSummary!: (
+      summary: Awaited<ReturnType<typeof getAdminDashboardSummary>>,
+    ) => void;
+    vi.mocked(getAdminDashboardSummary).mockReturnValue(
+      new Promise((resolve) => {
+        resolveSummary = resolve;
+      }),
+    );
+    render(<App />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading administration overview…",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Account operations panel" }),
+    ).toBeVisible();
+
+    await act(async () => {
+      resolveSummary({
+        totalCustomers: 4,
+        totalAccounts: 7,
+        ifscAccountCounts: [],
+      });
+    });
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(await screen.findByText("Total customers")).toBeVisible();
+  });
+
   it("shows account operations and admin metrics/table together without duplicate navigation or pages", async () => {
     signIn("ADMIN");
     render(<App />);
