@@ -1,3 +1,4 @@
+import { TransactionDirection } from "./components/TransactionDirection";
 import "./App.css";
 import { FormEvent, useEffect, useState } from "react";
 import { useDashboardMessage } from "./hooks/useDashboardMessage";
@@ -1910,6 +1911,7 @@ function Payments({ accessToken }: { accessToken: string }) {
             <table>
               <thead>
                 <tr>
+                  <th scope="col">Direction</th>
                   <th scope="col">Created</th>
                   <th scope="col">Source account</th>
                   <th scope="col">Destination account</th>
@@ -1921,6 +1923,7 @@ function Payments({ accessToken }: { accessToken: string }) {
               <tbody>
                 {payments.map((payment) => (
                   <tr key={payment.paymentId}>
+                    <td><TransactionDirection direction={payment.direction} /></td>
                     <td>{formatRegistrationTime(payment.createdAt)}</td>
                     <td>{payment.sourceAccountNumber}</td>
                     <td>{payment.destinationAccountNumber}</td>

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-const contractVersion = "2.1.0";
+const contractVersion = "2.2.0";
 const jar = join(
   homedir(),
   `.m2/repository/com/gx/gx-lib-api-account/${contractVersion}/gx-lib-api-account-${contractVersion}.jar`,
