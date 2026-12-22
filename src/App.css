@@ -684,6 +684,83 @@ td strong {
   color: #805b12;
 }
 
+.role-panel {
+  overflow: hidden;
+  padding: 26px;
+}
+.role-review-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.role-review-header h2, .role-review-person h3, .role-review-action-heading h3 {
+  margin: 0;
+  color: var(--ink);
+}
+.role-review-header p, .role-review-person p, .role-review-action-heading p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.role-review-header .role-review-eyebrow {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.role-review-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 22px 0;
+}
+.role-review-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #e7f3ec;
+  color: var(--green);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.role-review-person { min-width: 0; overflow-wrap: anywhere; }
+.role-review-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.role-review-details div {
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8fbf9;
+}
+.role-review-details dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.role-review-details dd {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.role-review-action-heading { margin-top: 24px; }
+.role-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.role-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
 .table-link {
   border: 0;
   background: transparent;
