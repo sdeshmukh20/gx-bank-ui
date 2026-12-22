@@ -4,7 +4,9 @@ import App from "./App";
 import { useOidcAuth } from "./hooks/useOidcAuth";
 import {
   getAdminCustomer,
+  getAdminDashboardSummary,
   getCustomerAccounts,
+  getCustomerBeneficiaries,
   listAdminIfscCodes,
 } from "./api/bankingApi";
 
@@ -12,7 +14,9 @@ vi.mock("./hooks/useOidcAuth", () => ({ useOidcAuth: vi.fn() }));
 vi.mock("./api/bankingApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./api/bankingApi")>()),
   getCustomerAccounts: vi.fn(),
+  getCustomerBeneficiaries: vi.fn(),
   getAdminCustomer: vi.fn(),
+  getAdminDashboardSummary: vi.fn(),
   listAdminIfscCodes: vi.fn(),
 }));
 
@@ -44,6 +48,19 @@ function signIn(role: "ADMIN" | "CUSTOMER") {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getCustomerAccounts).mockResolvedValue([account]);
+  vi.mocked(getCustomerBeneficiaries).mockResolvedValue([]);
+  vi.mocked(getAdminDashboardSummary).mockResolvedValue({
+    totalCustomers: 4,
+    totalAccounts: 7,
+    ifscAccountCounts: [
+      {
+        ifscCode: "MUMB",
+        city: "Mumbai",
+        state: "Maharashtra",
+        accountCount: 7,
+      },
+    ],
+  });
   vi.mocked(listAdminIfscCodes).mockResolvedValue([]);
 });
 afterEach(() => {
@@ -84,5 +101,77 @@ describe("hotfixv3 account IFSC display", () => {
       screen.getByRole("columnheader", { name: "IFSC code" }),
     ).toBeVisible();
     expect(within(row!).getByText("MUMB")).toBeVisible();
+  });
+});
+
+describe("consolidated ADMIN dashboard", () => {
+  it("shows account operations and admin metrics/table together without duplicate navigation or pages", async () => {
+    signIn("ADMIN");
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+    ).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { name: "Account operations panel" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Accounts by IFSC code and city",
+      }),
+    ).toBeVisible();
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByText("Mumbai")).toBeVisible();
+    expect(
+      screen.getByText("4", { selector: ".metric-grid h2" }),
+    ).toBeVisible();
+
+    const navigation = screen.getByRole("navigation", {
+      name: "Primary navigation",
+    });
+    expect(
+      within(navigation).getByRole("button", { name: "Dashboard" }),
+    ).toBeVisible();
+    expect(
+      within(navigation).queryByRole("button", { name: "Admin Dashboard" }),
+    ).not.toBeInTheDocument();
+    expect(getAdminDashboardSummary).toHaveBeenCalledOnce();
+  });
+
+  it("redirects the legacy ADMIN path to the single root Dashboard", async () => {
+    signIn("ADMIN");
+    window.history.replaceState({}, "", "/admin-dashboard");
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+    ).toBeVisible();
+    expect(window.location.pathname).toBe("/");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+  });
+
+  it("leaves the CUSTOMER dashboard and navigation unchanged", async () => {
+    signIn("CUSTOMER");
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Your banking dashboard",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Add Beneficiary" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "View Beneficiaries" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Admin Dashboard" }),
+    ).not.toBeInTheDocument();
+    expect(getAdminDashboardSummary).not.toHaveBeenCalled();
   });
 });
