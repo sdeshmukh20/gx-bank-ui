@@ -153,8 +153,7 @@ function App() {
             </div>
           </div>
         </section>
-      ) : auth.status ===
-        "logout-in-progress" ? (
+      ) : auth.status === "logout-in-progress" ? (
         <section className="dashboard-card" aria-live="polite">
           <div className="brand-mark">GX</div>
           <div className="dashboard-content">
@@ -597,6 +596,10 @@ function Accounts({
                 <h2>₹{account.balance.toLocaleString("en-IN")}</h2>
                 <p className="account-number">{account.accountNumber}</p>
                 <dl>
+                  <div>
+                    <dt>IFSC code</dt>
+                    <dd>{account.ifscCode}</dd>
+                  </div>
                   <div>
                     <dt>Currency</dt>
                     <dd>{account.currency}</dd>
@@ -1800,6 +1803,7 @@ function CustomerDetail({
               <thead>
                 <tr>
                   <th>Account number</th>
+                  <th>IFSC code</th>
                   <th>Balance</th>
                   <th>Currency</th>
                   <th>Status</th>
@@ -1809,6 +1813,7 @@ function CustomerDetail({
                 {(detail.accounts ?? []).map((account) => (
                   <tr key={account.accountNumber}>
                     <td>{account.accountNumber}</td>
+                    <td>{account.ifscCode}</td>
                     <td>₹{account.balance.toLocaleString("en-IN")}</td>
                     <td>{account.currency}</td>
                     <td>{account.status}</td>
