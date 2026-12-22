@@ -113,9 +113,7 @@ test("ADMIN navigation excludes customer beneficiary controls", async ({
   await setRole(page, "ADMIN");
   await page.goto("/");
 
-  await expect(
-    page.getByRole("heading", { name: "Account administration" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Add Beneficiary" }),
   ).toHaveCount(0);
@@ -128,9 +126,13 @@ test("ADMIN navigation excludes customer beneficiary controls", async ({
     page.getByRole("heading", { name: "Create customer account" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Choose an eligible customer and select an existing IFSC code."),
+    page.getByText(
+      "Choose an eligible customer and select an existing IFSC code.",
+    ),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "View customers" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "View customers" }),
+  ).toBeVisible();
 });
 
 test("403 and 422 states are visible and request ID is correlated", async ({

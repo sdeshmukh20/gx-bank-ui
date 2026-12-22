@@ -1,0 +1,36 @@
+schema_version: 1
+ticket_id: TICKET-026
+environment: local
+compose_profile: ticket-006
+repository: gx-bank-ui
+owner_label: FE
+deployment_type: component
+consumer_service: gx-bank-ui
+services:
+  - gx-bank-ui
+image:
+  repository: gx-bank-ui
+  tag: ticket-006-local
+properties:
+  FRONTEND_HOST_PORT:
+    value: "5173"
+    required: true
+    type: string
+    classification: non-secret
+    approved_source: .ai-sdlc/config/local-runtime.yaml
+    validation_rule: Must match the approved local frontend host port.
+  VITE_GATEWAY_BASE_URL:
+    value: "http://127.0.0.1:8081"
+    required: true
+    type: string
+    classification: non-secret
+    approved_source: gx-bank-ui/.env.example
+    validation_rule: Must use the approved local Gateway base URL.
+secret_refs: {}
+infra_dependencies: []
+owner_confirmation:
+  approved: true
+  approver: owner
+  approved_at: "2026-12-22T16:49:47Z"
+revision:
+  immutable: true

@@ -69,6 +69,11 @@ vi.mock("./api/bankingApi", () => {
       role: "CUSTOMER",
       status: "ACTIVE",
     }),
+    getAdminDashboardSummary: vi.fn().mockResolvedValue({
+      totalCustomers: 4,
+      totalAccounts: 7,
+      ifscAccountCounts: [],
+    }),
   };
 });
 
@@ -164,7 +169,7 @@ describe("role-aware banking navigation", () => {
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "Account administration" }),
+      await screen.findByRole("heading", { name: "Dashboard" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Add Beneficiary" }),

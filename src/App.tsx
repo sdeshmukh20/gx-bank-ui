@@ -38,6 +38,10 @@ import type {
   AdminDashboardSummary,
 } from "./api/generated/models";
 
+function canonicalRoute(path: string): string {
+  return path === "/admin-dashboard" ? "/" : path;
+}
+
 function ApiErrorBanner({ error }: { error: BankingApiError | null }) {
   if (!error) return null;
   const copy: Record<BankingApiError["status"], string> = {
@@ -72,19 +76,28 @@ function ApiErrorBanner({ error }: { error: BankingApiError | null }) {
 function App() {
   const dashboard = useDashboardMessage();
   const auth = useOidcAuth();
-  const [route, setRoute] = useState(window.location.pathname);
+  const [route, setRoute] = useState(() =>
+    canonicalRoute(window.location.pathname),
+  );
   const accessToken =
     auth.status === "authenticated" ? (auth.token?.accessToken ?? null) : null;
   const role: BankingRole = accessToken ? getBankingRole(accessToken) : null;
 
   useEffect(() => {
-    const update = () => setRoute(window.location.pathname);
+    const update = () => {
+      const currentRoute = canonicalRoute(window.location.pathname);
+      if (currentRoute !== window.location.pathname)
+        window.history.replaceState(window.history.state, "", currentRoute);
+      setRoute(currentRoute);
+    };
+    update();
     window.addEventListener("popstate", update);
     return () => window.removeEventListener("popstate", update);
   }, []);
   function navigate(path: string) {
-    window.history.pushState({}, "", path);
-    setRoute(path);
+    const nextRoute = canonicalRoute(path);
+    window.history.pushState({}, "", nextRoute);
+    setRoute(nextRoute);
   }
 
   const validRoutes =
@@ -96,7 +109,6 @@ function App() {
           "/customers",
           "/pending-users",
           "/profile",
-          "/admin-dashboard",
         ]
       : role === "CUSTOMER"
         ? [
@@ -310,13 +322,6 @@ function BankingApp({
               >
                 Customers
               </button>
-              <button
-                type="button"
-                className={route === "/admin-dashboard" ? "active" : ""}
-                onClick={() => navigate("/admin-dashboard")}
-              >
-                Admin Dashboard
-              </button>
             </>
           )}
         </nav>
@@ -376,9 +381,6 @@ function BankingApp({
         {route === "/transactions" && role === "CUSTOMER" && (
           <Payments accessToken={accessToken} />
         )}
-        {route === "/admin-dashboard" && role === "ADMIN" && (
-          <AdminDashboard accessToken={accessToken} />
-        )}
       </section>
     </>
   );
@@ -395,7 +397,9 @@ function Dashboard({
 }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
+  const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [loading, setLoading] = useState(role === "CUSTOMER");
+  const [summaryLoading, setSummaryLoading] = useState(role === "ADMIN");
   const [error, setError] = useState<BankingApiError | null>(null);
 
   useEffect(() => {
@@ -421,6 +425,29 @@ function Dashboard({
     };
   }, [role, accessToken]);
 
+  useEffect(() => {
+    if (role !== "ADMIN") return;
+    let active = true;
+    getAdminDashboardSummary(accessToken)
+      .then((value) => {
+        if (active) setSummary(value);
+      })
+      .catch((caught) => {
+        if (active)
+          setError(
+            caught instanceof BankingApiError
+              ? caught
+              : new BankingApiError("unavailable", 0, null, null, null),
+          );
+      })
+      .finally(() => {
+        if (active) setSummaryLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [role, accessToken]);
+
   return (
     <div className="page">
       <div className="page-heading">
@@ -428,11 +455,7 @@ function Dashboard({
           <p className="eyebrow">
             {role === "ADMIN" ? "Administrator" : "Customer"}
           </p>
-          <h1>
-            {role === "ADMIN"
-              ? "Account administration"
-              : "Your banking dashboard"}
-          </h1>
+          <h1>{role === "ADMIN" ? "Dashboard" : "Your banking dashboard"}</h1>
         </div>
       </div>
       <ApiErrorBanner error={error} />
@@ -462,6 +485,10 @@ function Dashboard({
               Create account
             </button>
           </section>
+          <AdminDashboardSummaryPanel
+            loading={summaryLoading}
+            summary={summary}
+          />
         </>
       ) : (
         <>
@@ -1923,7 +1950,9 @@ function Payments({ accessToken }: { accessToken: string }) {
               <tbody>
                 {payments.map((payment) => (
                   <tr key={payment.paymentId}>
-                    <td><TransactionDirection direction={payment.direction} /></td>
+                    <td>
+                      <TransactionDirection direction={payment.direction} />
+                    </td>
                     <td>{formatRegistrationTime(payment.createdAt)}</td>
                     <td>{payment.sourceAccountNumber}</td>
                     <td>{payment.destinationAccountNumber}</td>
@@ -1945,83 +1974,64 @@ function Payments({ accessToken }: { accessToken: string }) {
   );
 }
 
-function AdminDashboard({ accessToken }: { accessToken: string }) {
-  const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
-  const [error, setError] = useState<BankingApiError | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    getAdminDashboardSummary(accessToken)
-      .then((value) => {
-        if (active) setSummary(value);
-      })
-      .catch((caught) => {
-        if (active)
-          setError(
-            caught instanceof BankingApiError
-              ? caught
-              : new BankingApiError("unavailable", 0, null, null, null),
-          );
-      });
-    return () => {
-      active = false;
-    };
-  }, [accessToken]);
-
-  return (
-    <div className="page">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">Administrator</p>
-          <h1>Dashboard</h1>
-        </div>
+function AdminDashboardSummaryPanel({
+  loading,
+  summary,
+}: {
+  loading: boolean;
+  summary: AdminDashboardSummary | null;
+}) {
+  if (loading) {
+    return (
+      <div className="state-card" role="status">
+        <span className="spinner" />
+        Loading administration overview…
       </div>
-      <ApiErrorBanner error={error} />
-      {summary && (
-        <>
-          <section className="metric-grid">
-            <article>
-              <p>Total customers</p>
-              <h2>{summary.totalCustomers}</h2>
-            </article>
-            <article>
-              <p>Total accounts</p>
-              <h2>{summary.totalAccounts}</h2>
-            </article>
-          </section>
-          <section className="panel">
-            <div className="panel-heading">
-              <h2>Accounts by IFSC code and city</h2>
-            </div>
-            <div className="table-wrap admin-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>IFSC code</th>
-                    <th>City</th>
-                    <th>State</th>
-                    <th>Accounts</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.ifscAccountCounts.map((item) => (
-                    <tr key={item.ifscCode}>
-                      <td>
-                        <strong>{item.ifscCode}</strong>
-                      </td>
-                      <td>{item.city}</td>
-                      <td>{item.state}</td>
-                      <td>{item.accountCount}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
-      )}
-    </div>
-  );
+    );
+  }
+  return summary ? (
+    <>
+      <section className="metric-grid">
+        <article>
+          <p>Total customers</p>
+          <h2>{summary.totalCustomers}</h2>
+        </article>
+        <article>
+          <p>Total accounts</p>
+          <h2>{summary.totalAccounts}</h2>
+        </article>
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Accounts by IFSC code and city</h2>
+        </div>
+        <div className="table-wrap admin-table">
+          <table>
+            <thead>
+              <tr>
+                <th>IFSC code</th>
+                <th>City</th>
+                <th>State</th>
+                <th>Accounts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.ifscAccountCounts.map((item) => (
+                <tr key={item.ifscCode}>
+                  <td>
+                    <strong>{item.ifscCode}</strong>
+                  </td>
+                  <td>{item.city}</td>
+                  <td>{item.state}</td>
+                  <td>{item.accountCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  ) : null;
 }
 
 function formatRegistrationTime(value?: string | null): string {
