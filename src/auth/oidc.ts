@@ -81,8 +81,6 @@ export async function startLogin(
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    prompt: "login",
-    max_age: "0",
   }).toString();
   window.location.assign(url.toString());
 }
@@ -109,8 +107,6 @@ export async function startRegistration(
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    prompt: "login",
-    max_age: "0",
   }).toString();
   window.location.assign(url.toString());
 }
@@ -197,10 +193,12 @@ export function startLogout(): void {
   clearStoredToken();
   sessionStorage.removeItem(PKCE_KEY);
 
+  const logoutRedirectUri = `${window.location.origin}/`;
+
   const url = new URL(`${config.issuer}/protocol/openid-connect/logout`);
   url.search = new URLSearchParams({
     client_id: config.clientId,
-    post_logout_redirect_uri: config.postLogoutRedirectUri,
+    post_logout_redirect_uri: logoutRedirectUri,
     ...(token?.idToken ? { id_token_hint: token.idToken } : {}),
   }).toString();
   window.location.assign(url.toString());

@@ -21,6 +21,9 @@ import {
   createAdminIfscCode,
   listAdminCustomers,
   getAdminCustomer,
+  listPayments,
+  createPayment,
+  getAdminDashboardSummary,
 } from "./api/bankingApi";
 import type {
   Account,
@@ -30,6 +33,8 @@ import type {
   IfscCode,
   AdminCustomerSummary,
   AdminCustomerDetail,
+  Payment,
+  AdminDashboardSummary,
 } from "./api/generated/models";
 
 function ApiErrorBanner({ error }: { error: BankingApiError | null }) {
@@ -90,9 +95,17 @@ function App() {
           "/customers",
           "/pending-users",
           "/profile",
+          "/admin-dashboard",
         ]
       : role === "CUSTOMER"
-        ? ["/", "/accounts", "/beneficiaries/add", "/beneficiaries", "/profile"]
+        ? [
+            "/",
+            "/accounts",
+            "/beneficiaries/add",
+            "/beneficiaries",
+            "/transactions",
+            "/profile",
+          ]
         : ["/"];
   const routeAllowed =
     validRoutes.includes(route) ||
@@ -241,6 +254,13 @@ function BankingApp({
               >
                 View Beneficiaries
               </button>
+              <button
+                type="button"
+                className={route === "/transactions" ? "active" : ""}
+                onClick={() => navigate("/transactions")}
+              >
+                View Transactions
+              </button>
             </>
           )}
           {role === "ADMIN" && (
@@ -272,6 +292,13 @@ function BankingApp({
                 onClick={() => navigate("/customers")}
               >
                 Customers
+              </button>
+              <button
+                type="button"
+                className={route === "/admin-dashboard" ? "active" : ""}
+                onClick={() => navigate("/admin-dashboard")}
+              >
+                Admin Dashboard
               </button>
             </>
           )}
@@ -328,6 +355,12 @@ function BankingApp({
             accessToken={accessToken}
             subjectId={decodeURIComponent(route.slice("/customers/".length))}
           />
+        )}
+        {route === "/transactions" && role === "CUSTOMER" && (
+          <Payments accessToken={accessToken} />
+        )}
+        {route === "/admin-dashboard" && role === "ADMIN" && (
+          <AdminDashboard accessToken={accessToken} />
         )}
       </section>
     </>
@@ -567,8 +600,6 @@ function Accounts({
 
 function AddBeneficiary({ accessToken }: { accessToken: string }) {
   const [form, setForm] = useState({
-    beneficiaryName: "",
-    accountHolderName: "",
     accountNumber: "",
     ifscCode: "",
     nickname: "",
@@ -581,32 +612,6 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
     event.preventDefault();
     setError(null);
     setSuccess(false);
-    if (!form.beneficiaryName.trim()) {
-      setError(
-        new BankingApiError(
-          "validation",
-          422,
-          "ER_422",
-          "beneficiaryName",
-          null,
-          "Beneficiary name is required.",
-        ),
-      );
-      return;
-    }
-    if (!form.accountHolderName.trim()) {
-      setError(
-        new BankingApiError(
-          "validation",
-          422,
-          "ER_422",
-          "accountHolderName",
-          null,
-          "Account holder name is required.",
-        ),
-      );
-      return;
-    }
     if (!/^\d{12}$/.test(form.accountNumber)) {
       setError(
         new BankingApiError(
@@ -654,8 +659,6 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
       });
       setSuccess(true);
       setForm({
-        beneficiaryName: "",
-        accountHolderName: "",
         accountNumber: "",
         ifscCode: "",
         nickname: "",
@@ -692,8 +695,6 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
         <form className="bank-form" onSubmit={submit}>
           {(
             [
-              ["beneficiaryName", "Beneficiary name"],
-              ["accountHolderName", "Account holder name"],
               ["accountNumber", "Account number"],
               ["ifscCode", "IFSC"],
               ["nickname", "Nickname"],
@@ -740,14 +741,26 @@ function AddBeneficiary({ accessToken }: { accessToken: string }) {
 
 function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [selected, setSelected] = useState<Beneficiary | null>(null);
+  const [sourceAccountNumber, setSourceAccountNumber] = useState("");
+  const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<BankingApiError | null>(null);
+  const [success, setSuccess] = useState(false);
 
   useEffect(() => {
     let active = true;
-    getCustomerBeneficiaries(accessToken)
-      .then((value) => {
-        if (active) setBeneficiaries(value);
+    Promise.all([
+      getCustomerBeneficiaries(accessToken),
+      getCustomerAccounts(accessToken),
+    ])
+      .then(([beneficiaryValues, accountValues]) => {
+        if (active) {
+          setBeneficiaries(beneficiaryValues);
+          setAccounts(accountValues);
+        }
       })
       .catch((caught) => {
         if (active)
@@ -764,6 +777,76 @@ function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
       active = false;
     };
   }, [accessToken]);
+
+  async function transfer(event: FormEvent) {
+    event.preventDefault();
+    if (!selected) return;
+    setError(null);
+    setSuccess(false);
+    const numericAmount = Number(amount);
+    const source = accounts.find(
+      (account) => account.accountNumber === sourceAccountNumber,
+    );
+    if (!source) {
+      setError(
+        new BankingApiError(
+          "validation",
+          422,
+          "ER_422",
+          "sourceAccountNumber",
+          null,
+          "Select one of your accounts.",
+        ),
+      );
+      return;
+    }
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError(
+        new BankingApiError(
+          "validation",
+          422,
+          "ER_422",
+          "amount",
+          null,
+          "Enter a valid positive amount.",
+        ),
+      );
+      return;
+    }
+    if (source.balance - numericAmount < 100) {
+      setError(
+        new BankingApiError(
+          "validation",
+          422,
+          "ER_422",
+          "amount",
+          null,
+          "The source balance must remain at least INR 100.",
+        ),
+      );
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await createPayment(accessToken, {
+        sourceAccountNumber,
+        destinationAccountNumber: selected.accountNumber,
+        destinationIfscCode: selected.ifscCode,
+        amount: numericAmount,
+      });
+      setSuccess(true);
+      setAmount("");
+      setAccounts(await getCustomerAccounts(accessToken));
+    } catch (caught) {
+      setError(
+        caught instanceof BankingApiError
+          ? caught
+          : new BankingApiError("unavailable", 0, null, null, null),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <div className="page">
@@ -785,43 +868,178 @@ function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
           <p>No beneficiary records are available.</p>
         </div>
       ) : (
-        <section className="panel">
-          <div className="panel-heading">
-            <h2>Saved beneficiaries</h2>
-            <span>
-              {beneficiaries.length}{" "}
-              {beneficiaries.length === 1 ? "recipient" : "recipients"}
-            </span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nickname</th>
-                  <th>Beneficiary</th>
-                  <th>Account holder</th>
-                  <th>Account number</th>
-                  <th>IFSC</th>
-                </tr>
-              </thead>
-              <tbody>
-                {beneficiaries.map((beneficiary) => (
-                  <tr
-                    key={`${beneficiary.accountNumber}-${beneficiary.nickname}`}
-                  >
-                    <td>
-                      <strong>{beneficiary.nickname}</strong>
-                    </td>
-                    <td>{beneficiary.beneficiaryName}</td>
-                    <td>{beneficiary.accountHolderName}</td>
-                    <td>{beneficiary.accountNumber}</td>
-                    <td>{beneficiary.ifscCode}</td>
+        <>
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Saved beneficiaries</h2>
+              <span>
+                {beneficiaries.length}{" "}
+                {beneficiaries.length === 1 ? "recipient" : "recipients"}
+              </span>
+            </div>
+            <div className="table-wrap admin-table beneficiary-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Nickname</th>
+                    <th scope="col">Account number</th>
+                    <th scope="col">IFSC</th>
+                    <th scope="col">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody>
+                  {beneficiaries.map((beneficiary) => (
+                    <tr
+                      key={`${beneficiary.accountNumber}-${beneficiary.nickname}`}
+                    >
+                      <td>
+                        <strong>{beneficiary.nickname}</strong>
+                      </td>
+                      <td>{beneficiary.accountNumber}</td>
+                      <td>{beneficiary.ifscCode}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="table-link"
+                          onClick={() => {
+                            setSelected(beneficiary);
+                            setSuccess(false);
+                            setError(null);
+                          }}
+                        >
+                          Select
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          {selected && (
+            <div
+              className="modal-backdrop"
+              role="presentation"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget && !submitting) {
+                  setSelected(null);
+                  setAmount("");
+                  setSourceAccountNumber("");
+                  setError(null);
+                }
+              }}
+            >
+              <section
+                className="payment-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="payment-modal-title"
+              >
+                <button
+                  type="button"
+                  className="modal-close"
+                  aria-label="Close payment"
+                  disabled={submitting}
+                  onClick={() => {
+                    setSelected(null);
+                    setAmount("");
+                    setSourceAccountNumber("");
+                    setSuccess(false);
+                    setError(null);
+                  }}
+                >
+                  ×
+                </button>
+                {success ? (
+                  <div className="payment-success" role="status">
+                    <div className="success-icon">✓</div>
+                    <p className="eyebrow">Payment completed</p>
+                    <h2 id="payment-modal-title">Transfer successful</h2>
+                    <p>
+                      Payment to <strong>{selected.nickname}</strong> was
+                      completed.
+                    </p>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => {
+                        setSelected(null);
+                        setAmount("");
+                        setSourceAccountNumber("");
+                        setSuccess(false);
+                      }}
+                    >
+                      Close
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="payment-modal-header">
+                      <p className="eyebrow">Make a payment</p>
+                      <h2 id="payment-modal-title">Pay {selected.nickname}</h2>
+                      <p>
+                        {selected.accountNumber} · {selected.ifscCode}
+                      </p>
+                    </div>
+                    <ApiErrorBanner error={error} />
+                    <form
+                      className="bank-form payment-form"
+                      onSubmit={transfer}
+                    >
+                      <label>
+                        From your account
+                        <select
+                          required
+                          value={sourceAccountNumber}
+                          onChange={(event) =>
+                            setSourceAccountNumber(event.target.value)
+                          }
+                        >
+                          <option value="">Select source account</option>
+                          {accounts.map((account) => (
+                            <option
+                              key={account.accountNumber}
+                              value={account.accountNumber}
+                            >
+                              {account.accountNumber} — {account.ifscCode} — INR{" "}
+                              {account.balance}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Destination account
+                        <input value={selected.accountNumber} readOnly />
+                      </label>
+                      <label>
+                        Destination IFSC
+                        <input value={selected.ifscCode} readOnly />
+                      </label>
+                      <label>
+                        Amount (INR)
+                        <input
+                          required
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={amount}
+                          onChange={(event) => setAmount(event.target.value)}
+                        />
+                      </label>
+                      <button
+                        className="primary-button"
+                        type="submit"
+                        disabled={submitting}
+                      >
+                        {submitting ? "Processing…" : "Transfer payment"}
+                      </button>
+                    </form>
+                  </>
+                )}
+              </section>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -1349,7 +1567,8 @@ function Customers({
           <div className="panel-heading">
             <h2>Customer records</h2>
             <span>
-              {customers.length} {customers.length === 1 ? "customer" : "customers"}
+              {customers.length}{" "}
+              {customers.length === 1 ? "customer" : "customers"}
             </span>
           </div>
           <div className="table-wrap admin-table">
@@ -1369,12 +1588,16 @@ function Customers({
               <tbody>
                 {customers.map((customer) => (
                   <tr key={customer.subjectId}>
-                    <td><strong>{customer.username}</strong></td>
+                    <td>
+                      <strong>{customer.username}</strong>
+                    </td>
                     <td>{customer.email || "—"}</td>
                     <td>{customer.firstName || "—"}</td>
                     <td>{customer.lastName || "—"}</td>
                     <td>
-                      <span className={`status-pill ${customer.locked || !customer.enabled ? "locked" : "active"}`}>
+                      <span
+                        className={`status-pill ${customer.locked || !customer.enabled ? "locked" : "active"}`}
+                      >
                         {accountStatusLabel(customer)}
                       </span>
                     </td>
@@ -1384,7 +1607,11 @@ function Customers({
                       <button
                         type="button"
                         className="table-link"
-                        onClick={() => navigate(`/customers/${encodeURIComponent(customer.subjectId)}`)}
+                        onClick={() =>
+                          navigate(
+                            `/customers/${encodeURIComponent(customer.subjectId)}`,
+                          )
+                        }
                       >
                         View details
                       </button>
@@ -1498,21 +1725,46 @@ function CustomerDetail({
           <h2>Customer details</h2>
         </div>
         <div className="profile-panel">
-          <div className="profile-avatar">{detail.username.slice(0, 1).toUpperCase()}</div>
+          <div className="profile-avatar">
+            {detail.username.slice(0, 1).toUpperCase()}
+          </div>
           <div className="profile-details">
-            <h2>{`${detail.firstName || ""} ${detail.lastName || ""}`.trim() || detail.username}</h2>
+            <h2>
+              {`${detail.firstName || ""} ${detail.lastName || ""}`.trim() ||
+                detail.username}
+            </h2>
             <p>GX Bank customer</p>
-            <span className={`status-pill ${detail.locked || !detail.enabled ? "locked" : "active"}`}>
+            <span
+              className={`status-pill ${detail.locked || !detail.enabled ? "locked" : "active"}`}
+            >
               {detail.locked || !detail.enabled ? "Locked" : "Active"}
             </span>
           </div>
           <dl className="profile-fields">
-            <div><dt>Username</dt><dd>{detail.username}</dd></div>
-            <div><dt>Email</dt><dd>{detail.email || "—"}</dd></div>
-            <div><dt>First name</dt><dd>{detail.firstName || "—"}</dd></div>
-            <div><dt>Last name</dt><dd>{detail.lastName || "—"}</dd></div>
-            <div><dt>Accounts</dt><dd>{detail.accountCount ?? detail.accounts?.length ?? 0}</dd></div>
-            <div><dt>Registration time</dt><dd>{formatRegistrationTime(detail.registrationTime)}</dd></div>
+            <div>
+              <dt>Username</dt>
+              <dd>{detail.username}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{detail.email || "—"}</dd>
+            </div>
+            <div>
+              <dt>First name</dt>
+              <dd>{detail.firstName || "—"}</dd>
+            </div>
+            <div>
+              <dt>Last name</dt>
+              <dd>{detail.lastName || "—"}</dd>
+            </div>
+            <div>
+              <dt>Accounts</dt>
+              <dd>{detail.accountCount ?? detail.accounts?.length ?? 0}</dd>
+            </div>
+            <div>
+              <dt>Registration time</dt>
+              <dd>{formatRegistrationTime(detail.registrationTime)}</dd>
+            </div>
           </dl>
         </div>
       </section>
@@ -1576,6 +1828,173 @@ function CustomerDetail({
           </button>
         </form>
       </section>
+    </div>
+  );
+}
+
+function Payments({ accessToken }: { accessToken: string }) {
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<BankingApiError | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    listPayments(accessToken)
+      .then((history) => {
+        if (active) setPayments(history);
+      })
+      .catch((caught) => {
+        if (active)
+          setError(
+            caught instanceof BankingApiError
+              ? caught
+              : new BankingApiError("unavailable", 0, null, null, null),
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
+
+  return (
+    <div className="page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Customer</p>
+          <h1>View Transactions</h1>
+        </div>
+      </div>
+      <ApiErrorBanner error={error} />
+      {loading ? (
+        <div className="state-card" role="status">
+          <span className="spinner" />
+          Loading transactions…
+        </div>
+      ) : payments.length === 0 ? (
+        <div className="state-card">
+          <h2>No transactions</h2>
+          <p>No payment records are available.</p>
+        </div>
+      ) : (
+        <section className="panel">
+          <div className="panel-heading">
+            <h2>Transaction history</h2>
+            <span>{payments.length}</span>
+          </div>
+          <div className="table-wrap admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Created</th>
+                  <th scope="col">Source account</th>
+                  <th scope="col">Destination account</th>
+                  <th scope="col">IFSC</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments.map((payment) => (
+                  <tr key={payment.paymentId}>
+                    <td>{formatRegistrationTime(payment.createdAt)}</td>
+                    <td>{payment.sourceAccountNumber}</td>
+                    <td>{payment.destinationAccountNumber}</td>
+                    <td>{payment.destinationIfscCode}</td>
+                    <td>₹{payment.amount.toLocaleString("en-IN")}</td>
+                    <td>
+                      <span className="status-pill active">
+                        {payment.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function AdminDashboard({ accessToken }: { accessToken: string }) {
+  const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
+  const [error, setError] = useState<BankingApiError | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getAdminDashboardSummary(accessToken)
+      .then((value) => {
+        if (active) setSummary(value);
+      })
+      .catch((caught) => {
+        if (active)
+          setError(
+            caught instanceof BankingApiError
+              ? caught
+              : new BankingApiError("unavailable", 0, null, null, null),
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
+
+  return (
+    <div className="page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Administrator</p>
+          <h1>Dashboard</h1>
+        </div>
+      </div>
+      <ApiErrorBanner error={error} />
+      {summary && (
+        <>
+          <section className="metric-grid">
+            <article>
+              <p>Total customers</p>
+              <h2>{summary.totalCustomers}</h2>
+            </article>
+            <article>
+              <p>Total accounts</p>
+              <h2>{summary.totalAccounts}</h2>
+            </article>
+          </section>
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Accounts by IFSC code and city</h2>
+            </div>
+            <div className="table-wrap admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>IFSC code</th>
+                    <th>City</th>
+                    <th>State</th>
+                    <th>Accounts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.ifscAccountCounts.map((item) => (
+                    <tr key={item.ifscCode}>
+                      <td>
+                        <strong>{item.ifscCode}</strong>
+                      </td>
+                      <td>{item.city}</td>
+                      <td>{item.state}</td>
+                      <td>{item.accountCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

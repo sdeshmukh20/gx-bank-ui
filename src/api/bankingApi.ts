@@ -6,6 +6,8 @@ import { AdminProfilesApi } from "./generated/api/admin-profiles-api";
 import { UserProfilesApi } from "./generated/api/user-profiles-api";
 import { AdminCustomersApi } from "./generated/api/admin-customers-api";
 import { AdminIFSCCodesApi } from "./generated/api/admin-ifsccodes-api";
+import { PaymentsApi } from "./generated/api/payments-api";
+import { AdminDashboardApi } from "./generated/api/admin-dashboard-api";
 import type {
   Account,
   AdminCustomerDetail,
@@ -14,9 +16,12 @@ import type {
   CreateAccountRequest,
   CreateBeneficiaryRequest,
   CreateIfscCodeRequest,
+  CreatePaymentRequest,
   ErrorResponse,
   IfscCode,
   PendingUser,
+  Payment,
+  AdminDashboardSummary,
   AssignRoleRequest,
   UserRoleAssignment,
   MyProfile,
@@ -263,6 +268,36 @@ export function createAdminIfscCode(
     const response = await new AdminIFSCCodesApi(
       configuration,
     ).createAdminIfscCode(payload);
+    return response.data;
+  });
+}
+
+export function listPayments(accessToken: string): Promise<Payment[]> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new PaymentsApi(configuration).getCustomerPayments();
+    return response.data;
+  });
+}
+
+export function createPayment(
+  accessToken: string,
+  payload: CreatePaymentRequest,
+): Promise<Payment> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new PaymentsApi(configuration).createPayment(
+      payload,
+    );
+    return response.data;
+  });
+}
+
+export function getAdminDashboardSummary(
+  accessToken: string,
+): Promise<AdminDashboardSummary> {
+  return execute(accessToken, async (configuration) => {
+    const response = await new AdminDashboardApi(
+      configuration,
+    ).getAdminDashboard();
     return response.data;
   });
 }

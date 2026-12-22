@@ -642,14 +642,19 @@ td strong {
 }
 
 .admin-table table {
-  min-width: 980px;
+  min-width: 0;
+  table-layout: auto;
 }
 
-.admin-table th {
-  border-bottom: 1px solid var(--line);
-  background: #f7faf8;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+.admin-table th,
+.admin-table td {
+  padding: 9px 8px;
+  white-space: nowrap;
+}
+
+.admin-table td:last-child,
+.admin-table th:last-child {
+  text-align: right;
 }
 
 .admin-table tbody tr {
@@ -706,6 +711,101 @@ td strong {
 
 .ifsc-select-panel {
   border-left: 4px solid var(--green);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(16, 62, 43, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.payment-modal {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 28px 80px rgba(16, 62, 43, 0.24);
+  padding: 28px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.payment-modal-header {
+  padding-right: 44px;
+  margin-bottom: 18px;
+}
+
+.payment-modal-header h2,
+.payment-success h2 {
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+
+.payment-modal-header p:last-child {
+  margin: 0;
+  color: var(--muted);
+}
+
+.payment-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.payment-form label:first-child,
+.payment-form button {
+  grid-column: 1 / -1;
+}
+
+.payment-success {
+  min-height: 260px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+}
+
+.payment-success p {
+  margin: 6px 0 18px;
+  color: var(--muted);
+}
+
+.success-icon {
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: #e7f3ec;
+  color: var(--green);
+  font-size: 2rem;
+  font-weight: 900;
+}
+
+.admin-table .table-wrap,
+.table-wrap.admin-table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 1280px) {

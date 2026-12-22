@@ -256,11 +256,6 @@ describe("role-aware banking navigation", () => {
     render(<App />);
     const accountNumber = screen.getByLabelText("Account number");
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Beneficiary name"), "Synthetic");
-    await user.type(
-      screen.getByLabelText("Account holder name"),
-      "Synthetic Holder",
-    );
     await user.type(accountNumber, "123");
     await user.type(screen.getByLabelText("IFSC"), "GXBK0001234");
     await user.type(screen.getByLabelText("Nickname"), "Home");
