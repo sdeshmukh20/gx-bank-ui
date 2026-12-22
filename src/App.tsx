@@ -466,25 +466,6 @@ function Dashboard({
         </div>
       ) : role === "ADMIN" ? (
         <>
-          <section className="metric-grid" aria-label="Administration overview">
-            <article>
-              <p>Account operations</p>
-              <h2>Create account</h2>
-              <span>Assign an account to a registered customer</span>
-            </article>
-          </section>
-          <section className="panel">
-            <div className="panel-heading">
-              <h2>Account operations panel</h2>
-            </div>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => navigate("/accounts")}
-            >
-              Create account
-            </button>
-          </section>
           <AdminDashboardSummaryPanel
             loading={summaryLoading}
             summary={summary}

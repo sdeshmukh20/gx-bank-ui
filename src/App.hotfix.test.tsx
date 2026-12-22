@@ -120,9 +120,10 @@ describe("consolidated ADMIN dashboard", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading administration overview…",
     );
+    expect(screen.queryByText("Account operations")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Account operations panel" }),
-    ).toBeVisible();
+      screen.queryByRole("heading", { name: "Account operations panel" }),
+    ).not.toBeInTheDocument();
 
     await act(async () => {
       resolveSummary({
@@ -136,7 +137,7 @@ describe("consolidated ADMIN dashboard", () => {
     expect(await screen.findByText("Total customers")).toBeVisible();
   });
 
-  it("shows account operations and admin metrics/table together without duplicate navigation or pages", async () => {
+  it("shows the IFSC summary without the removed account-creation sections", async () => {
     signIn("ADMIN");
     render(<App />);
 
@@ -144,9 +145,13 @@ describe("consolidated ADMIN dashboard", () => {
       await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
     ).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.queryByText("Account operations")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Account operations panel" }),
-    ).toBeVisible();
+      screen.queryByRole("heading", { name: "Account operations panel" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Create account" }),
+    ).not.toBeInTheDocument();
     expect(
       await screen.findByRole("heading", {
         name: "Accounts by IFSC code and city",
