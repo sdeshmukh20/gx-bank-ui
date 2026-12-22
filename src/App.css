@@ -1,3 +1,7 @@
+.transaction-direction { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.transaction-direction.incoming { color: #15803d; }
+.transaction-direction.outgoing { color: #b91c1c; }
+.transaction-direction.self_transfer, .transaction-direction.unknown { color: #64748b; }
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
