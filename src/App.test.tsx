@@ -164,7 +164,7 @@ function authenticatedRole(role: "ADMIN" | "CUSTOMER") {
 }
 
 describe("role-aware banking navigation", () => {
-  it("shows only ADMIN controls and mutually exclusive account creation", async () => {
+  it("shows the ADMIN dashboard and keeps account creation under Accounts", async () => {
     authenticatedRole("ADMIN");
     render(<App />);
 
@@ -178,7 +178,9 @@ describe("role-aware banking navigation", () => {
       screen.queryByRole("button", { name: "View Beneficiaries" }),
     ).not.toBeInTheDocument();
 
-    await screen.findByRole("button", { name: /Create account/ });
+    expect(
+      screen.queryByRole("button", { name: /Create account/ }),
+    ).not.toBeInTheDocument();
     const accountsButton = await screen.findByRole("button", {
       name: "Accounts",
     });
