@@ -284,7 +284,9 @@ export function createPayment(
   payload: CreatePaymentRequest,
 ): Promise<Payment> {
   return execute(accessToken, async (configuration) => {
-    const response = await new PaymentsApi(configuration).createPayment(payload);
+    const response = await new PaymentsApi(configuration).createPayment(
+      payload,
+    );
     return response.data;
   });
 }
@@ -293,7 +295,9 @@ export function getAdminDashboardSummary(
   accessToken: string,
 ): Promise<AdminDashboardSummary> {
   return execute(accessToken, async (configuration) => {
-    const response = await new AdminDashboardApi(configuration).getAdminDashboard();
+    const response = await new AdminDashboardApi(
+      configuration,
+    ).getAdminDashboard();
     return response.data;
   });
 }
