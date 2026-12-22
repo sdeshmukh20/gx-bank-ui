@@ -25,8 +25,8 @@ test("desktop login starts approved PKCE authorization", async ({ page }) => {
   expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:5173/");
   expect(url.searchParams.get("code_challenge_method")).toBe("S256");
   expect(url.searchParams.get("code_challenge")).toBeTruthy();
-  expect(url.searchParams.get("prompt")).toBe("login");
-  expect(url.searchParams.get("max_age")).toBe("0");
+  expect(url.searchParams.get("prompt")).toBeNull();
+  expect(url.searchParams.get("max_age")).toBeNull();
 });
 
 test("registration starts Keycloak registration continuation", async ({
@@ -53,8 +53,8 @@ test("registration starts Keycloak registration continuation", async ({
   expect(url.searchParams.get("client_id")).toBe("gxweb");
   expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:5173/");
   expect(url.searchParams.get("code_challenge_method")).toBe("S256");
-  expect(url.searchParams.get("prompt")).toBe("login");
-  expect(url.searchParams.get("max_age")).toBe("0");
+  expect(url.searchParams.get("prompt")).toBeNull();
+  expect(url.searchParams.get("max_age")).toBeNull();
 });
 
 test("identity error is sanitized and unknown route is explicit", async ({
