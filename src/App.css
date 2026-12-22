@@ -642,14 +642,19 @@ td strong {
 }
 
 .admin-table table {
-  min-width: 980px;
+  min-width: 0;
+  table-layout: auto;
 }
 
-.admin-table th {
-  border-bottom: 1px solid var(--line);
-  background: #f7faf8;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+.admin-table th,
+.admin-table td {
+  padding: 9px 8px;
+  white-space: nowrap;
+}
+
+.admin-table td:last-child,
+.admin-table th:last-child {
+  text-align: right;
 }
 
 .admin-table tbody tr {

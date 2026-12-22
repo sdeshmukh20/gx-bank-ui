@@ -877,10 +877,11 @@ function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
                 {beneficiaries.length === 1 ? "recipient" : "recipients"}
               </span>
             </div>
-            <div className="table-wrap admin-table">
+            <div className="table-wrap admin-table beneficiary-table">
               <table>
                 <thead>
                   <tr>
+                    <th scope="col">Nickname</th>
                     <th scope="col">Account number</th>
                     <th scope="col">IFSC</th>
                     <th scope="col">Action</th>
@@ -891,6 +892,9 @@ function ViewBeneficiaries({ accessToken }: { accessToken: string }) {
                     <tr
                       key={`${beneficiary.accountNumber}-${beneficiary.nickname}`}
                     >
+                      <td>
+                        <strong>{beneficiary.nickname}</strong>
+                      </td>
                       <td>{beneficiary.accountNumber}</td>
                       <td>{beneficiary.ifscCode}</td>
                       <td>
