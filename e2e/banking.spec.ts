@@ -70,7 +70,7 @@ test("CUSTOMER navigation is owner-only and excludes prohibited actions", async 
           beneficiaryName: "GX Customer",
           accountHolderName: "Synthetic Holder",
           accountNumber: "987654321098",
-          ifsc: "GXBK0001234",
+          ifscCode: "GXBK",
           nickname: "Home",
         },
       ]),
@@ -104,7 +104,7 @@ test("CUSTOMER navigation is owner-only and excludes prohibited actions", async 
 
   await page.goto("/beneficiaries");
   await expect(page.getByText("987654321098")).toBeVisible();
-  await expect(page.getByText("GXBK0001234")).toBeVisible();
+  await expect(page.getByText("GXBK")).toBeVisible();
 });
 
 test("ADMIN navigation excludes customer beneficiary controls", async ({
@@ -127,10 +127,10 @@ test("ADMIN navigation excludes customer beneficiary controls", async ({
   await expect(
     page.getByRole("heading", { name: "Create customer account" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Registered customer subject ID")).toBeVisible();
   await expect(
-    page.getByText("Currency: INR · Opening balance: 10000 · Status: ACTIVE"),
+    page.getByText("Choose an eligible customer and select an existing IFSC code."),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "View customers" })).toBeVisible();
 });
 
 test("403 and 422 states are visible and request ID is correlated", async ({

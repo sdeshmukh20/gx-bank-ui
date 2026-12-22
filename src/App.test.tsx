@@ -334,6 +334,49 @@ describe("role-aware banking navigation", () => {
     expect(screen.getByText(/vidhan/i)).toBeVisible();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
+
+  it("shows only a secure sign-in progress state during authentication callback", () => {
+    window.history.pushState({}, "", "/");
+    mockedAuth.mockReturnValue({
+      status: "authenticating",
+      token: null,
+      error: null,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+    } as ReturnType<typeof useOidcAuth>);
+
+    render(<App />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Completing secure sign-in…",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Sign in" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Register" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows only a signing-out progress state during logout", () => {
+    window.history.pushState({}, "", "/");
+    mockedAuth.mockReturnValue({
+      status: "logout-in-progress",
+      token: null,
+      error: null,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+    } as ReturnType<typeof useOidcAuth>);
+
+    render(<App />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Signing out…");
+    expect(
+      screen.queryByRole("button", { name: "Sign in" }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 function authenticatedPendingUser(username = "vidhan") {

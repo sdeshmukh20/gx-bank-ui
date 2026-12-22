@@ -142,6 +142,29 @@ function App() {
           username={getBankingUsername(accessToken)}
           logout={auth.logout}
         />
+      ) : auth.status === "authenticating" ? (
+        <section className="dashboard-card" aria-live="polite">
+          <div className="brand-mark">GX</div>
+          <div className="dashboard-content">
+            <p className="eyebrow">GX Bank</p>
+            <div className="loading-state" role="status">
+              <span className="loading-dot" />
+              Completing secure sign-in…
+            </div>
+          </div>
+        </section>
+      ) : auth.status ===
+        "logout-in-progress" ? (
+        <section className="dashboard-card" aria-live="polite">
+          <div className="brand-mark">GX</div>
+          <div className="dashboard-content">
+            <p className="eyebrow">GX Bank</p>
+            <div className="loading-state" role="status">
+              <span className="loading-dot" />
+              Signing out…
+            </div>
+          </div>
+        </section>
       ) : (
         <section className="dashboard-card" aria-live="polite">
           <div className="brand-mark">GX</div>
@@ -165,9 +188,6 @@ function App() {
               </div>
             )}
             <div className="auth-panel">
-              {auth.status === "authenticating" && (
-                <p role="status">Completing secure sign-in…</p>
-              )}
               {auth.status === "anonymous" && (
                 <>
                   {auth.error && (
@@ -183,9 +203,6 @@ function App() {
                     Register
                   </button>
                 </>
-              )}
-              {auth.status === "logout-in-progress" && (
-                <p role="status">Signing out…</p>
               )}
             </div>
           </div>
