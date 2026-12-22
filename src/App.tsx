@@ -1209,25 +1209,36 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
         </section>
       )}
       {selected && (
-        <section className="panel role-panel">
-          <div className="panel-heading">
-            <h2>Assign role</h2>
-            <span>{selected.username}</span>
+        <section className="panel role-panel" aria-labelledby="role-review-title">
+          <div className="role-review-header">
+            <div>
+              <p className="role-review-eyebrow">Registration review</p>
+              <h2 id="role-review-title">Review user details</h2>
+              <p>Review this registration and assign an appropriate role.</p>
+            </div>
+            <span className="status-pill pending">Pending approval</span>
           </div>
-          <div className="detail-grid">
-            <article className="balance-card">
-              <p>Username</p>
-              <h2>{selected.username}</h2>
-              <span>{selected.subjectId}</span>
-            </article>
-            <article className="balance-card">
-              <p>Name</p>
-              <h2>
-                {`${selected.firstName || ""} ${selected.lastName || ""}`.trim() ||
-                  "—"}
-              </h2>
-              <span>{selected.email || "—"}</span>
-            </article>
+          <div className="role-review-identity">
+            <div className="role-review-avatar" aria-hidden="true">
+              {(selected.firstName || selected.username).slice(0, 1).toUpperCase()}
+            </div>
+            <div className="role-review-person">
+              <h3>
+                {`${selected.firstName || ""} ${selected.lastName || ""}`.trim() || selected.username}
+              </h3>
+              <p>{selected.email || "Email not provided"}</p>
+            </div>
+          </div>
+          <dl className="role-review-details">
+            <div><dt>Username</dt><dd>{selected.username}</dd></div>
+            <div><dt>Email</dt><dd>{selected.email || "—"}</dd></div>
+            <div><dt>First name</dt><dd>{selected.firstName || "—"}</dd></div>
+            <div><dt>Last name</dt><dd>{selected.lastName || "—"}</dd></div>
+            <div><dt>Registration time</dt><dd>{formatRegistrationTime(selected.registrationTime)}</dd></div>
+          </dl>
+          <div className="role-review-action-heading">
+            <h3>Assign role</h3>
+            <p>Select the access this user should receive.</p>
           </div>
           <div className="role-actions">
             <button

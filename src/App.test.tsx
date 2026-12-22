@@ -80,6 +80,7 @@ vi.mock("./api/bankingApi", () => {
 import { useDashboardMessage } from "./hooks/useDashboardMessage";
 import { useOidcAuth } from "./hooks/useOidcAuth";
 import {
+  assignUserRole,
   BankingApiError,
   getCustomerAccounts,
   getPendingUsers,
@@ -326,6 +327,11 @@ describe("role-aware banking navigation", () => {
       await screen.findByRole("button", { name: "Assign Customer" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Assign Admin" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Review user details" })).toBeVisible();
+    expect(screen.getByText("Pending approval")).toBeVisible();
+    expect(screen.queryByText("vidhan-1")).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Assign Customer" }));
+    expect(assignUserRole).toHaveBeenCalledWith(expect.any(String), "vidhan-1", "CUSTOMER");
   });
 
   it("shows role approval pending instead of public dashboard for unassigned users", () => {
