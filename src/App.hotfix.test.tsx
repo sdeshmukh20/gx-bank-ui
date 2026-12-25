@@ -135,6 +135,8 @@ describe("consolidated ADMIN dashboard", () => {
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(await screen.findByText("Total customers")).toBeVisible();
+    expect(screen.getByText("No account breakdown available.")).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
   it("shows the IFSC summary without the removed account-creation sections", async () => {
@@ -159,6 +161,9 @@ describe("consolidated ADMIN dashboard", () => {
     ).toBeVisible();
     expect(screen.getAllByRole("table")).toHaveLength(1);
     expect(screen.getByText("Mumbai")).toBeVisible();
+    expect(
+      screen.queryByText("No account breakdown available."),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText("4", { selector: ".metric-grid h2" }),
     ).toBeVisible();

@@ -39,6 +39,19 @@
 .bank-shell[data-role="ADMIN"] .metric-grid article h2 {
   font-variant-numeric: tabular-nums;
 }
+.bank-shell[data-role="ADMIN"] .admin-breakdown-empty {
+  border-top: 1px solid var(--line);
+  padding: 20px 0 4px;
+  color: var(--muted);
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-empty p {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-empty span {
+  font-size: 0.9rem;
+}
 @media (max-width: 900px) {
   .bank-shell[data-role="ADMIN"] {
     grid-template-columns: minmax(0, 1fr);
