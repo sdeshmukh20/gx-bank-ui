@@ -10,7 +10,7 @@
 - Verification: All 27 Vitest tests passed, including the new current-page navigation regression. ESLint completed with zero errors and 20 existing warnings. Production build passed, including SDK generation; generation left no tracked SDK changes. Two Chromium tests passed at 1440px and 390px, checking full-width layout, responsive stacking, keyboard focus, current-page indication, and horizontal overflow. Browser tests used synthetic admin sessions and mocked API responses, not live admin authentication.
 - Follow-up: Verify live admin login and backend-connected flows separately. Continue admin table, form, and dashboard hierarchy improvements in later focused attempts. Publish this attempt under the owner's standing instruction to raise a PR every time; merging requires separate authorization.
 
-## Entry 002 — Admin breakdown empty state and usable viewport check (PR: pending)
+## Entry 002 — Admin breakdown empty state and usable viewport check (PR: [#20](https://github.com/sdeshmukh20/gx-bank-ui/pull/20))
 
 - Design intent: Make an empty administration breakdown understandable while preserving a responsive workspace without concealing horizontal overflow.
 - Admin enhancements completed: Add a concise empty state when the dashboard returns no IFSC account counts; retain the populated breakdown table and explicitly label its column headers. This is a self-directed dashboard improvement, separate from the review fix.
