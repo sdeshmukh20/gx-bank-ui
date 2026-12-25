@@ -256,6 +256,7 @@ function BankingApp({
           <button
             type="button"
             className={route === "/" ? "active" : ""}
+            aria-current={role === "ADMIN" && route === "/" ? "page" : undefined}
             onClick={() => navigate("/")}
           >
             Dashboard
@@ -297,6 +298,7 @@ function BankingApp({
               <button
                 type="button"
                 className={route === "/accounts" ? "active" : ""}
+                aria-current={route === "/accounts" ? "page" : undefined}
                 onClick={() => navigate("/accounts")}
               >
                 Accounts
@@ -304,6 +306,7 @@ function BankingApp({
               <button
                 type="button"
                 className={route === "/pending-users" ? "active" : ""}
+                aria-current={route === "/pending-users" ? "page" : undefined}
                 onClick={() => navigate("/pending-users")}
               >
                 Pending Requests
@@ -311,6 +314,7 @@ function BankingApp({
               <button
                 type="button"
                 className={route === "/ifsc-codes" ? "active" : ""}
+                aria-current={route === "/ifsc-codes" ? "page" : undefined}
                 onClick={() => navigate("/ifsc-codes")}
               >
                 IFSC Codes
@@ -318,6 +322,7 @@ function BankingApp({
               <button
                 type="button"
                 className={route.startsWith("/customers") ? "active" : ""}
+                aria-current={route.startsWith("/customers") ? "page" : undefined}
                 onClick={() => navigate("/customers")}
               >
                 Customers

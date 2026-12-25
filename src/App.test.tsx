@@ -165,6 +165,19 @@ function authenticatedRole(role: "ADMIN" | "CUSTOMER") {
 }
 
 describe("role-aware banking navigation", () => {
+  it("marks the current admin navigation destination and updates it on navigation", async () => {
+    window.history.replaceState({}, "", "/");
+    authenticatedRole("ADMIN");
+    render(<App />);
+    const dashboardButton = screen.getByRole("button", { name: "Dashboard" });
+    expect(dashboardButton).toHaveAttribute("aria-current", "page");
+    const accountsButton = screen.getByRole("button", { name: "Accounts" });
+    await userEvent.setup().click(accountsButton);
+    expect(accountsButton).toHaveAttribute("aria-current", "page");
+    expect(dashboardButton).not.toHaveAttribute("aria-current");
+    window.history.replaceState({}, "", "/");
+  });
+
   it("shows the ADMIN dashboard and keeps account creation under Accounts", async () => {
     authenticatedRole("ADMIN");
     render(<App />);

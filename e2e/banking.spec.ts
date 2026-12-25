@@ -2,6 +2,32 @@ import { expect, test } from "@playwright/test";
 
 const gatewayUrl = "http://127.0.0.1:8081";
 
+for (const width of [1440, 390]) {
+  test(`ADMIN workspace uses available space at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(`${gatewayUrl}/api/**`, (route) => route.fulfill({
+      json: { totalCustomers: 4, totalAccounts: 7, ifscAccountCounts: [] },
+    }));
+    await setRole(page, "ADMIN");
+    const current = page.getByRole("button", { name: "Dashboard", exact: true });
+    await expect(current).toHaveAttribute("aria-current", "page");
+    await current.focus();
+    await expect(current).toBeFocused();
+    const content = await page.locator(".bank-content").boundingBox();
+    const sidebar = await page.locator(".sidebar").boundingBox();
+    expect(content).not.toBeNull();
+    expect(sidebar).not.toBeNull();
+    if (width > 900) {
+      expect(content!.x).toBeCloseTo(sidebar!.width, 0);
+      expect(content!.x + content!.width).toBeCloseTo(width, 0);
+    } else {
+      expect(content!.y).toBeGreaterThanOrEqual(sidebar!.y + sidebar!.height);
+      expect(content!.width).toBe(width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 async function setRole(
   page: import("@playwright/test").Page,
   role: "ADMIN" | "CUSTOMER",
