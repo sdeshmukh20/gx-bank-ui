@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { useOidcAuth } from "./hooks/useOidcAuth";
@@ -136,7 +137,87 @@ describe("consolidated ADMIN dashboard", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(await screen.findByText("Total customers")).toBeVisible();
     expect(screen.getByText("No account breakdown available.")).toBeVisible();
+    expect(screen.queryByLabelText("Search breakdown")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("filters returned locations by code, city and state and restores them without changing totals", async () => {
+    signIn("ADMIN");
+    vi.mocked(getAdminDashboardSummary).mockResolvedValue({
+      totalCustomers: 4,
+      totalAccounts: 7,
+      ifscAccountCounts: [
+        {
+          ifscCode: "MUMB",
+          city: "Mumbai",
+          state: "Maharashtra",
+          accountCount: 5,
+        },
+        { ifscCode: "DELI", city: "Delhi", state: "Delhi", accountCount: 2 },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    const search = await screen.findByRole("searchbox", {
+      name: "Search breakdown",
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Showing 2 of 2 locations",
+    );
+    for (const term of ["mUmB", "mUMBAI", "maharASHTRA"]) {
+      await user.clear(search);
+      await user.type(search, term);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Showing 1 of 2 locations",
+      );
+      expect(screen.getByText("MUMB")).toBeVisible();
+      expect(screen.queryByText("DELI")).not.toBeInTheDocument();
+    }
+    await user.clear(search);
+    await user.type(search, "unknown");
+    expect(screen.getByText("No matching locations.")).toBeVisible();
+    expect(
+      screen.queryByText("No account breakdown available."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const totals = screen.getByRole("region", {
+      name: "Overall administration totals",
+    });
+    expect(within(totals).getByText("4")).toBeVisible();
+    expect(within(totals).getByText("7")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue("");
+    expect(screen.getByText("DELI")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Showing 2 of 2 locations",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "IFSC code" }),
+    ).toHaveAttribute("scope", "col");
+  });
+
+  it("lets admins retry a failed overview without navigating away", async () => {
+    signIn("ADMIN");
+    vi.mocked(getAdminDashboardSummary)
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockResolvedValueOnce({
+        totalCustomers: 4,
+        totalAccounts: 7,
+        ifscAccountCounts: [],
+      });
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "currently unavailable",
+    );
+    expect(screen.queryByText("Total customers")).not.toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Retry overview" }));
+    expect(await screen.findByText("Total customers")).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(getAdminDashboardSummary).toHaveBeenCalledTimes(2);
   });
 
   it("shows the IFSC summary without the removed account-creation sections", async () => {

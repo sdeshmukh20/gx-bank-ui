@@ -1,7 +1,19 @@
-.transaction-direction { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.transaction-direction.incoming { color: #15803d; }
-.transaction-direction.outgoing { color: #b91c1c; }
-.transaction-direction.self_transfer, .transaction-direction.unknown { color: #64748b; }
+.transaction-direction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.transaction-direction.incoming {
+  color: #15803d;
+}
+.transaction-direction.outgoing {
+  color: #b91c1c;
+}
+.transaction-direction.self_transfer,
+.transaction-direction.unknown {
+  color: #64748b;
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -32,12 +44,92 @@
   color: #176b44;
   box-shadow: inset 3px 0 #176b44;
 }
-.bank-shell[data-role="ADMIN"] :is(button, input, select, textarea, a):focus-visible {
+.bank-shell[data-role="ADMIN"]
+  :is(button, input, select, textarea, a):focus-visible {
   outline: 3px solid #176b44;
   outline-offset: 3px;
 }
 .bank-shell[data-role="ADMIN"] .metric-grid article h2 {
   font-variant-numeric: tabular-nums;
+}
+.bank-shell[data-role="ADMIN"] .admin-overview-heading {
+  margin-bottom: 14px;
+}
+.bank-shell[data-role="ADMIN"] .admin-overview-heading h2 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+.bank-shell[data-role="ADMIN"]
+  :is(.admin-overview-heading p, .admin-breakdown .panel-heading p) {
+  margin: 4px 0 0;
+  color: #496558;
+  font-size: 0.9rem;
+}
+.bank-shell[data-role="ADMIN"] .admin-overview-metrics article {
+  min-height: 0;
+  border-top: 4px solid var(--green);
+  background: linear-gradient(160deg, #fff, #f3f9f5);
+}
+.bank-shell[data-role="ADMIN"] .admin-overview-metrics article span {
+  color: #496558;
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown {
+  padding: clamp(18px, 2.4vw, 28px);
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 22px 0 14px;
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-search {
+  flex: 1 1 360px;
+  min-width: 0;
+  max-width: 600px;
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-search label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-search-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-search input {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #83988d;
+  border-radius: 9px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #fff;
+}
+.bank-shell[data-role="ADMIN"]
+  :is(.admin-breakdown-search p, .admin-breakdown-count) {
+  margin: 7px 0 0;
+  color: #496558;
+  font-size: 0.875rem;
+}
+.bank-shell[data-role="ADMIN"] .admin-breakdown-count {
+  font-weight: 700;
+}
+.bank-shell[data-role="ADMIN"] .admin-overview-recovery {
+  margin: 12px 0;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.bank-shell[data-role="ADMIN"] .admin-overview-recovery p {
+  margin: 0 0 12px;
+  color: var(--ink);
 }
 .bank-shell[data-role="ADMIN"] .admin-breakdown-empty {
   border-top: 1px solid var(--line);
@@ -766,11 +858,15 @@ td strong {
   padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
-.role-review-header h2, .role-review-person h3, .role-review-action-heading h3 {
+.role-review-header h2,
+.role-review-person h3,
+.role-review-action-heading h3 {
   margin: 0;
   color: var(--ink);
 }
-.role-review-header p, .role-review-person p, .role-review-action-heading p {
+.role-review-header p,
+.role-review-person p,
+.role-review-action-heading p {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 0.9rem;
@@ -800,7 +896,10 @@ td strong {
   font-size: 1.4rem;
   font-weight: 800;
 }
-.role-review-person { min-width: 0; overflow-wrap: anywhere; }
+.role-review-person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .role-review-details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
@@ -827,9 +926,19 @@ td strong {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.role-review-action-heading { margin-top: 24px; }
-.role-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-.role-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+.role-review-action-heading {
+  margin-top: 24px;
+}
+.role-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.role-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 .table-link {
   border: 0;
