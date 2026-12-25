@@ -57,13 +57,13 @@ test("admin customer details show IFSC in each account row", async ({
       },
     }),
   );
-  await page.route("**/api/admin/ifsccodes", (route) =>
+  await page.route("**/api/admin/ifsc-codes", (route) =>
     route.fulfill({ json: [] }),
   );
   await page.goto("/customers/customer-1");
 
   await expect(
-    page.getByRole("columnheader", { name: "IFSC code" }),
+    page.locator("thead th").filter({ hasText: /^IFSC code$/ }),
   ).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: account.accountNumber });
   await expect(

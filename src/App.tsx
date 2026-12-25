@@ -2002,30 +2002,37 @@ function AdminDashboardSummaryPanel({
         <div className="panel-heading">
           <h2>Accounts by IFSC code and city</h2>
         </div>
-        <div className="table-wrap admin-table">
-          <table>
-            <thead>
-              <tr>
-                <th>IFSC code</th>
-                <th>City</th>
-                <th>State</th>
-                <th>Accounts</th>
-              </tr>
-            </thead>
-            <tbody>
-              {summary.ifscAccountCounts.map((item) => (
-                <tr key={item.ifscCode}>
-                  <td>
-                    <strong>{item.ifscCode}</strong>
-                  </td>
-                  <td>{item.city}</td>
-                  <td>{item.state}</td>
-                  <td>{item.accountCount}</td>
+        {summary.ifscAccountCounts.length === 0 ? (
+          <div className="admin-breakdown-empty">
+            <p>No account breakdown available.</p>
+            <span>There are no IFSC account counts to display.</span>
+          </div>
+        ) : (
+          <div className="table-wrap admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">IFSC code</th>
+                  <th scope="col">City</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Accounts</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {summary.ifscAccountCounts.map((item) => (
+                  <tr key={item.ifscCode}>
+                    <td>
+                      <strong>{item.ifscCode}</strong>
+                    </td>
+                    <td>{item.city}</td>
+                    <td>{item.state}</td>
+                    <td>{item.accountCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </>
   ) : null;
