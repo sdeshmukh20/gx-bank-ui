@@ -1,6 +1,6 @@
 import { TransactionDirection } from "./components/TransactionDirection";
 import "./App.css";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useDashboardMessage } from "./hooks/useDashboardMessage";
 import { useOidcAuth } from "./hooks/useOidcAuth";
 import {
@@ -256,7 +256,9 @@ function BankingApp({
           <button
             type="button"
             className={route === "/" ? "active" : ""}
-            aria-current={role === "ADMIN" && route === "/" ? "page" : undefined}
+            aria-current={
+              role === "ADMIN" && route === "/" ? "page" : undefined
+            }
             onClick={() => navigate("/")}
           >
             Dashboard
@@ -322,7 +324,9 @@ function BankingApp({
               <button
                 type="button"
                 className={route.startsWith("/customers") ? "active" : ""}
-                aria-current={route.startsWith("/customers") ? "page" : undefined}
+                aria-current={
+                  route.startsWith("/customers") ? "page" : undefined
+                }
                 onClick={() => navigate("/customers")}
               >
                 Customers
@@ -405,6 +409,7 @@ function Dashboard({
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [loading, setLoading] = useState(role === "CUSTOMER");
   const [summaryLoading, setSummaryLoading] = useState(role === "ADMIN");
+  const [summaryAttempt, setSummaryAttempt] = useState(0);
   const [error, setError] = useState<BankingApiError | null>(null);
 
   useEffect(() => {
@@ -433,6 +438,9 @@ function Dashboard({
   useEffect(() => {
     if (role !== "ADMIN") return;
     let active = true;
+    setSummaryLoading(true);
+    setSummary(null);
+    setError(null);
     getAdminDashboardSummary(accessToken)
       .then((value) => {
         if (active) setSummary(value);
@@ -451,7 +459,7 @@ function Dashboard({
     return () => {
       active = false;
     };
-  }, [role, accessToken]);
+  }, [role, accessToken, summaryAttempt]);
 
   return (
     <div className="page">
@@ -464,6 +472,18 @@ function Dashboard({
         </div>
       </div>
       <ApiErrorBanner error={error} />
+      {role === "ADMIN" && error && !summaryLoading && (
+        <div className="admin-overview-recovery">
+          <p>Overview data is unavailable. Try loading it again.</p>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setSummaryAttempt((attempt) => attempt + 1)}
+          >
+            Retry overview
+          </button>
+        </div>
+      )}
       {loading ? (
         <div className="state-card" role="status">
           <span className="spinner" />
@@ -1214,7 +1234,10 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
         </section>
       )}
       {selected && (
-        <section className="panel role-panel" aria-labelledby="role-review-title">
+        <section
+          className="panel role-panel"
+          aria-labelledby="role-review-title"
+        >
           <div className="role-review-header">
             <div>
               <p className="role-review-eyebrow">Registration review</p>
@@ -1225,21 +1248,39 @@ function PendingUsers({ accessToken }: { accessToken: string }) {
           </div>
           <div className="role-review-identity">
             <div className="role-review-avatar" aria-hidden="true">
-              {(selected.firstName || selected.username).slice(0, 1).toUpperCase()}
+              {(selected.firstName || selected.username)
+                .slice(0, 1)
+                .toUpperCase()}
             </div>
             <div className="role-review-person">
               <h3>
-                {`${selected.firstName || ""} ${selected.lastName || ""}`.trim() || selected.username}
+                {`${selected.firstName || ""} ${selected.lastName || ""}`.trim() ||
+                  selected.username}
               </h3>
               <p>{selected.email || "Email not provided"}</p>
             </div>
           </div>
           <dl className="role-review-details">
-            <div><dt>Username</dt><dd>{selected.username}</dd></div>
-            <div><dt>Email</dt><dd>{selected.email || "—"}</dd></div>
-            <div><dt>First name</dt><dd>{selected.firstName || "—"}</dd></div>
-            <div><dt>Last name</dt><dd>{selected.lastName || "—"}</dd></div>
-            <div><dt>Registration time</dt><dd>{formatRegistrationTime(selected.registrationTime)}</dd></div>
+            <div>
+              <dt>Username</dt>
+              <dd>{selected.username}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{selected.email || "—"}</dd>
+            </div>
+            <div>
+              <dt>First name</dt>
+              <dd>{selected.firstName || "—"}</dd>
+            </div>
+            <div>
+              <dt>Last name</dt>
+              <dd>{selected.lastName || "—"}</dd>
+            </div>
+            <div>
+              <dt>Registration time</dt>
+              <dd>{formatRegistrationTime(selected.registrationTime)}</dd>
+            </div>
           </dl>
           <div className="role-review-action-heading">
             <h3>Assign role</h3>
@@ -1978,6 +2019,18 @@ function AdminDashboardSummaryPanel({
   loading: boolean;
   summary: AdminDashboardSummary | null;
 }) {
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const rows = summary?.ifscAccountCounts ?? [];
+  const matchingRows = normalizedQuery
+    ? rows.filter((item) =>
+        [item.ifscCode, item.city, item.state].some((value) =>
+          value.toLocaleLowerCase().includes(normalizedQuery),
+        ),
+      )
+    : rows;
+
   if (loading) {
     return (
       <div className="state-card" role="status">
@@ -1988,50 +2041,110 @@ function AdminDashboardSummaryPanel({
   }
   return summary ? (
     <>
-      <section className="metric-grid">
+      <div className="admin-overview-heading">
+        <h2>Operational overview</h2>
+        <p>Overall totals from the administration summary.</p>
+      </div>
+      <section
+        className="metric-grid admin-overview-metrics"
+        aria-label="Overall administration totals"
+      >
         <article>
           <p>Total customers</p>
           <h2>{summary.totalCustomers}</h2>
+          <span>Customers in the summary</span>
         </article>
         <article>
           <p>Total accounts</p>
           <h2>{summary.totalAccounts}</h2>
+          <span>Accounts in the summary</span>
         </article>
       </section>
-      <section className="panel">
+      <section
+        className="panel admin-breakdown"
+        aria-labelledby="admin-breakdown-heading"
+      >
         <div className="panel-heading">
-          <h2>Accounts by IFSC code and city</h2>
+          <div>
+            <h2 id="admin-breakdown-heading">Accounts by IFSC code and city</h2>
+            <p>
+              Explore the returned breakdown without changing overall totals.
+            </p>
+          </div>
         </div>
-        {summary.ifscAccountCounts.length === 0 ? (
+        {rows.length === 0 ? (
           <div className="admin-breakdown-empty">
             <p>No account breakdown available.</p>
             <span>There are no IFSC account counts to display.</span>
           </div>
         ) : (
-          <div className="table-wrap admin-table">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">IFSC code</th>
-                  <th scope="col">City</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Accounts</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.ifscAccountCounts.map((item) => (
-                  <tr key={item.ifscCode}>
-                    <td>
-                      <strong>{item.ifscCode}</strong>
-                    </td>
-                    <td>{item.city}</td>
-                    <td>{item.state}</td>
-                    <td>{item.accountCount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="admin-breakdown-tools">
+              <div className="admin-breakdown-search">
+                <label htmlFor="admin-ifsc-search">Search breakdown</label>
+                <div className="admin-breakdown-search-controls">
+                  <input
+                    ref={searchRef}
+                    id="admin-ifsc-search"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    aria-describedby="admin-ifsc-search-help"
+                  />
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => {
+                      setQuery("");
+                      searchRef.current?.focus();
+                    }}
+                  >
+                    Clear search
+                  </button>
+                </div>
+                <p id="admin-ifsc-search-help">
+                  Search IFSC code, city or state in the returned rows.
+                </p>
+              </div>
+              <p className="admin-breakdown-count" role="status">
+                Showing {matchingRows.length} of {rows.length}{" "}
+                {rows.length === 1 ? "location" : "locations"}
+              </p>
+            </div>
+            {matchingRows.length === 0 ? (
+              <div className="admin-breakdown-empty">
+                <p>No matching locations.</p>
+                <span>
+                  Try another search or clear the search to see all locations.
+                </span>
+              </div>
+            ) : (
+              <div className="table-wrap admin-table">
+                <table aria-labelledby="admin-breakdown-heading">
+                  <thead>
+                    <tr>
+                      <th scope="col">IFSC code</th>
+                      <th scope="col">City</th>
+                      <th scope="col">State</th>
+                      <th scope="col">Accounts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {matchingRows.map((item) => (
+                      <tr key={item.ifscCode}>
+                        <td>
+                          <strong>{item.ifscCode}</strong>
+                        </td>
+                        <td>{item.city}</td>
+                        <td>{item.state}</td>
+                        <td>{item.accountCount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </section>
     </>

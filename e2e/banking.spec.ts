@@ -43,6 +43,91 @@ for (const width of [1440, 390]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`ADMIN breakdown keyboard search and clear at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(`${gatewayUrl}/api/**`, (route) =>
+      route.fulfill({
+        json: {
+          totalCustomers: 4,
+          totalAccounts: 7,
+          ifscAccountCounts: [
+            {
+              ifscCode: "MUMB",
+              city: "Mumbai",
+              state: "Maharashtra",
+              accountCount: 5,
+            },
+            {
+              ifscCode: "DELI",
+              city: "Delhi",
+              state: "Delhi",
+              accountCount: 2,
+            },
+          ],
+        },
+      }),
+    );
+    await setRole(page, "ADMIN");
+    const search = page.getByRole("searchbox", { name: "Search breakdown" });
+    await expect(search).toBeVisible();
+    await search.focus();
+    await page.keyboard.type("MAHArashtra");
+    await expect(page.getByRole("status")).toHaveText(
+      "Showing 1 of 2 locations",
+    );
+    await expect(
+      page.getByRole("cell", { name: "MUMB", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: "DELI", exact: true }),
+    ).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("not-found");
+    await expect(page.getByText("No matching locations.")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Overall administration totals" }),
+    ).toContainText("7");
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Clear search" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue("");
+    await expect(
+      page.getByRole("cell", { name: "DELI", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(
+      await page.evaluate(() => document.documentElement.clientWidth),
+    );
+  });
+}
+
+test("ADMIN retries an unavailable overview in place", async ({ page }) => {
+  let requests = 0;
+  await page.route(`${gatewayUrl}/api/admin/dashboard`, (route) => {
+    requests += 1;
+    return requests === 1
+      ? route.fulfill({ status: 503, json: { message: "unavailable" } })
+      : route.fulfill({
+          json: { totalCustomers: 4, totalAccounts: 7, ifscAccountCounts: [] },
+        });
+  });
+  await setRole(page, "ADMIN");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "Retry overview" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Operational overview" }),
+  ).toBeVisible();
+  await expect(page.getByText("No account breakdown available.")).toBeVisible();
+  expect(requests).toBe(2);
+});
+
 test("ADMIN overflow check detects content one pixel wider than the usable viewport", async ({
   page,
 }) => {
