@@ -1,6 +1,6 @@
 # Lolly admin design notes
 
-## Entry 001 — Responsive admin workspace and accessible navigation (PR: pending)
+## Entry 001 — Responsive admin workspace and accessible navigation (PR: [#19](https://github.com/sdeshmukh20/gx-bank-ui/pull/19))
 
 - Design intent: Establish a restrained enterprise admin workspace with full-width content, consistent navigation, readable data, and visible keyboard focus. Keep the existing green identity; prioritize layout and accessibility over decorative motion.
 - Admin enhancements completed: Replace the admin-only three-column shell, which left an unused desktop column, with a fixed sidebar and flexible content area. Stack navigation above content at smaller widths. Add admin-only current-page announcements, active navigation borders, visible focus rings, and tabular metric numerals. Customer and anonymous styling and endpoint contracts remain unchanged.
