@@ -6,6 +6,63 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Admin workspace: keep customer and anonymous layouts unchanged. */
+.bank-shell[data-role="ADMIN"] {
+  width: 100%;
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+.bank-shell[data-role="ADMIN"] .bank-content {
+  padding: clamp(24px, 3vw, 48px);
+}
+.bank-shell[data-role="ADMIN"] .sidebar {
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+.bank-shell[data-role="ADMIN"] .sidebar nav button {
+  min-height: 44px;
+  border: 1px solid transparent;
+}
+.bank-shell[data-role="ADMIN"] .sidebar nav button:hover {
+  background: #f3f7f5;
+  color: #173629;
+}
+.bank-shell[data-role="ADMIN"] .sidebar nav button[aria-current="page"] {
+  border-color: #b9ccc2;
+  background: #eaf3ee;
+  color: #176b44;
+  box-shadow: inset 3px 0 #176b44;
+}
+.bank-shell[data-role="ADMIN"] :is(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid #176b44;
+  outline-offset: 3px;
+}
+.bank-shell[data-role="ADMIN"] .metric-grid article h2 {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .bank-shell[data-role="ADMIN"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bank-shell[data-role="ADMIN"] .sidebar {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid #dfe7e2;
+  }
+  .bank-shell[data-role="ADMIN"] .sidebar nav {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+  .bank-shell[data-role="ADMIN"] .brand {
+    padding-bottom: 16px;
+  }
+  .bank-shell[data-role="ADMIN"] .account-menu {
+    margin-top: 16px;
+  }
+  .bank-shell[data-role="ADMIN"] .bank-content {
+    grid-column: 1;
+  }
+}
+
 :root {
   --green: #176b44;
   --green-dark: #103e2b;
