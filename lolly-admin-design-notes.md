@@ -1,6 +1,6 @@
 # Lolly admin design notes
 
-## Entry 001 — Responsive admin workspace and accessible navigation (PR: not requested)
+## Entry 001 — Responsive admin workspace and accessible navigation (PR: pending)
 
 - Design intent: Establish a restrained enterprise admin workspace with full-width content, consistent navigation, readable data, and visible keyboard focus. Keep the existing green identity; prioritize layout and accessibility over decorative motion.
 - Admin enhancements completed: Replace the admin-only three-column shell, which left an unused desktop column, with a fixed sidebar and flexible content area. Stack navigation above content at smaller widths. Add admin-only current-page announcements, active navigation borders, visible focus rings, and tabular metric numerals. Customer and anonymous styling and endpoint contracts remain unchanged.
@@ -8,4 +8,4 @@
 - Lolly's position: Not applicable to Lolly reviewer feedback. Agree with preserving the preceding admin review's requirements: keep subject IDs out of the presented user details and retain role-assignment behavior.
 - Feedback resolution: No outstanding Lolly review concerns to resolve on this first attempt. Continue the existing admin design track without changing API contracts.
 - Verification: All 27 Vitest tests passed, including the new current-page navigation regression. ESLint completed with zero errors and 20 existing warnings. Production build passed, including SDK generation; generation left no tracked SDK changes. Two Chromium tests passed at 1440px and 390px, checking full-width layout, responsive stacking, keyboard focus, current-page indication, and horizontal overflow. Browser tests used synthetic admin sessions and mocked API responses, not live admin authentication.
-- Follow-up: Verify live admin login and backend-connected flows separately. Continue admin table, form, and dashboard hierarchy improvements in later focused attempts. PR creation and merging have not been requested.
+- Follow-up: Verify live admin login and backend-connected flows separately. Continue admin table, form, and dashboard hierarchy improvements in later focused attempts. Publish this attempt under the owner's standing instruction to raise a PR every time; merging requires separate authorization.
